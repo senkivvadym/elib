@@ -1,5 +1,9 @@
 {
   "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 25
+  },
   "configurePresets": [
     {
       "name": "_root-config",
@@ -16,12 +20,52 @@
       "inherits": "_root-config"
     },
     {
-      "name": "gcc",
-      "displayName": "GCC (Multi-Config)",
-      "inherits": "_root-config",
-      "generator": "Ninja Multi-Config",
+      "name": "arm_gcc",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${hostSystemName}/${presetName}",
+      "toolchainFile": "${sourceDir}/cmake/gcc_arm_none_eabi.cmake",
       "cacheVariables": {
-        "CMAKE_CXX_COMPILER": "g++"
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "BUILD_TESTING": "OFF"
+      }
+    },
+    {
+      "name": "arm_gcc_debug",
+      "inherits": "arm_gcc",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "arm_gcc_release",
+      "inherits": "arm_gcc",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "host",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${hostSystemName}/${presetName}",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "BUILD_TESTING": "ON"
+      }
+    },
+    {
+      "name": "host_debug",
+      "inherits": "host",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "host_release",
+      "inherits": "host",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
       }
     }
   ],
@@ -37,14 +81,20 @@
       "configuration": "Release"
     },
     {
-      "name": "gcc-debug",
-      "configurePreset": "gcc",
-      "configuration": "Debug"
+      "name": "arm_gcc_debug",
+      "configurePreset": "arm_gcc_debug"
     },
     {
-      "name": "gcc-release",
-      "configurePreset": "gcc",
-      "configuration": "Release"
+      "name": "arm_gcc_release",
+      "configurePreset": "arm_gcc_release"
+    },
+    {
+      "name": "host_debug",
+      "configurePreset": "host_debug"
+    },
+    {
+      "name": "host_release",
+      "configurePreset": "host_release"
     }
   ],
   "packagePresets": [
@@ -67,10 +117,14 @@
       "execution": { "noTestsAction": "error", "stopOnFailure": true }
     },
     {
-      "name": "gcc-debug",
-      "hidden": true,
-      "configurePreset": "gcc",
-      "configuration": "Debug",
+      "name": "host_debug",
+      "configurePreset": "host_debug",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error", "stopOnFailure": true }
+    },
+    {
+      "name": "host_release",
+      "configurePreset": "host_release",
       "output": { "outputOnFailure": true },
       "execution": { "noTestsAction": "error", "stopOnFailure": true }
     }
@@ -86,11 +140,20 @@
       ]
     },
     {
-      "name": "gcc",
-      "displayName": "GCC: Config & Build (Debug)",
+      "name": "host-ci",
+      "displayName": "Host CI: Config, Build, Test",
       "steps": [
-        { "type": "configure", "name": "gcc" },
-        { "type": "build", "name": "gcc-debug" }
+        { "type": "configure", "name": "host_debug" },
+        { "type": "build", "name": "host_debug" },
+        { "type": "test", "name": "host_debug" }
+      ]
+    },
+    {
+      "name": "arm-ci",
+      "displayName": "ARM CI: Config & Build (No Tests)",
+      "steps": [
+        { "type": "configure", "name": "arm_gcc_debug" },
+        { "type": "build", "name": "arm_gcc_debug" }
       ]
     }
   ]

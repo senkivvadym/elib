@@ -1,0 +1,29 @@
+{
+    "cmake.copyCompileCommands": "${workspaceFolder}/.build-meta/compile_commands.json",
+    "C_Cpp.intelliSenseEngine": "disabled",
+    "clangd.arguments": [
+        "--compile-commands-dir=${workspaceFolder}/.build-meta",
+        "--query-driver=**/*arm-none-eabi-g*,**/*arm-eabi-g*,**/gcc*,**/g++*",
+        "--header-insertion=never",
+        "--background-index",
+        "--background-index-priority=low",
+        "--pch-storage=disk"
+    ],
+    "editor.formatOnSave": true,
+    "[cpp]": {
+        "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd"
+    },
+    "[c]": {
+        "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd"
+    },
+    "files.watcherExclude": {
+        "**/build/**": true,
+        "**/.cache/**": true,
+        "**/.build-meta/**": true
+    },
+    "search.exclude": {
+        "**/build/**": true,
+        "**/.cache/**": true,
+        "**/.build-meta/**": true
+    }
+}

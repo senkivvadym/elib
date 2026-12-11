@@ -1,0 +1,20 @@
+# Strip GCC-only flags that clangd does not recognize.
+CompileFlags:
+  Remove:
+    - -fstack-usage
+    - --specs=*
+    - -Wduplicated-branches
+    - -Wduplicated-cond
+    - -Wlogical-op
+---
+# Standalone first-party headers can otherwise inherit an unrelated compilation command.
+# Include paths are relative to the build directory (build/<host>/<preset>),
+# hence the ../../../ prefix.
+If:
+  PathMatch: '.*\.(h|hh|hpp|hxx)$'
+  PathExclude: '(include/elib/external|build)/.*'
+CompileFlags:
+  Add:
+    - -x
+    - c++
+    - -I../../../include

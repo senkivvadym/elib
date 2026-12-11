@@ -22,6 +22,7 @@ CMakeUserPresets.json
 # ------------------------------------------------------------------------------
 # Ignore clangd/CMake cache directories
 .cache/
+.build-meta/
 
 # Ignore user-specific VS Code settings but keep project-wide configurations
 .vscode/*

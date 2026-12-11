@@ -1,71 +1,60 @@
----
-Checks: 'readability-identifier-naming'
+Checks: >
+  -*,
+  clang-analyzer-*,
+  -clang-analyzer-optin.performance.Padding,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-branch-clone,
+  -bugprone-unchecked-optional-access,
+  performance-*,
+  -performance-no-int-to-ptr,
+  -performance-enum-size,
+  portability-*,
+  modernize-use-nullptr,
+  modernize-use-override,
+  modernize-use-using,
+  cppcoreguidelines-pro-type-cstyle-cast,
+  misc-misplaced-const,
+  readability-isolate-declaration,
+  readability-identifier-naming,
+  cert-err58-cpp
+
+HeaderFilterRegex: '[/\\](include|src|tests)[/\\].*'
+ExcludeHeaderFilterRegex: '[/\\](include[/\\]elib[/\\]external|build|_deps)[/\\].*'
+FormatStyle: file
 
 CheckOptions:
-  # -----------------------------------------------------------------
+  bugprone-narrowing-conversions.WarnOnIntegerNarrowingConversion: 'true'
+  bugprone-narrowing-conversions.WarnOnIntegerToFloatingPointNarrowingConversion: 'true'
+  bugprone-narrowing-conversions.WarnOnFloatingPointNarrowingConversion: 'true'
+
   # GLOBAL DEFAULT: snake_case
-  # -----------------------------------------------------------------
-  - key:             readability-identifier-naming.GlobalCase
-    value:           lower_case
+  readability-identifier-naming.GlobalCase: lower_case
 
-  # -----------------------------------------------------------------
   # TYPES (STL Style)
-  # -----------------------------------------------------------------
-  - key:             readability-identifier-naming.ClassCase
-    value:           lower_case
-  - key:             readability-identifier-naming.StructCase
-    value:           lower_case
-  - key:             readability-identifier-naming.UnionCase
-    value:           lower_case
-  - key:             readability-identifier-naming.EnumCase
-    value:           lower_case
-  - key:             readability-identifier-naming.TypedefCase
-    value:           lower_case
+  readability-identifier-naming.ClassCase: lower_case
+  readability-identifier-naming.StructCase: lower_case
+  readability-identifier-naming.UnionCase: lower_case
+  readability-identifier-naming.EnumCase: lower_case
+  readability-identifier-naming.TypedefCase: lower_case
 
-  # -----------------------------------------------------------------
-  # TEMPLATES (The Exception)
-  # -----------------------------------------------------------------
-  # Prevent shadowing 'using value_type = ValueType;'
-  - key:             readability-identifier-naming.TemplateParameterCase
-    value:           CamelCase
-  # Concepts remain snake_case (std::regular)
-  - key:             readability-identifier-naming.ConceptCase
-    value:           lower_case
+  # TEMPLATES
+  readability-identifier-naming.TemplateParameterCase: CamelCase
+  readability-identifier-naming.ConceptCase: lower_case
 
-  # -----------------------------------------------------------------
-  # MEMBERS (Trailing Underscore)
-  # -----------------------------------------------------------------
-  - key:             readability-identifier-naming.MemberCase
-    value:           lower_case
-  - key:             readability-identifier-naming.PrivateMemberSuffix
-    value:           _
-  - key:             readability-identifier-naming.ProtectedMemberSuffix
-    value:           _
-  # Public struct members (PODs) get no suffix
-  - key:             readability-identifier-naming.PublicMemberCase
-    value:           lower_case
+  # MEMBERS (Trailing Underscore for private/protected)
+  readability-identifier-naming.MemberCase: lower_case
+  readability-identifier-naming.PrivateMemberSuffix: '_'
+  readability-identifier-naming.ProtectedMemberSuffix: '_'
+  readability-identifier-naming.PublicMemberCase: lower_case
 
-  # -----------------------------------------------------------------
   # CONSTANTS & MACROS
-  # -----------------------------------------------------------------
-  # Constants act like variables
-  - key:             readability-identifier-naming.ClassConstantCase
-    value:           lower_case
-  - key:             readability-identifier-naming.GlobalConstantCase
-    value:           lower_case
-  - key:             readability-identifier-naming.EnumConstantCase
-    value:           lower_case
-  # Macros scream
-  - key:             readability-identifier-naming.MacroDefinitionCase
-    value:           UPPER_CASE
+  readability-identifier-naming.ClassConstantCase: lower_case
+  readability-identifier-naming.GlobalConstantCase: lower_case
+  readability-identifier-naming.EnumConstantCase: lower_case
+  readability-identifier-naming.MacroDefinitionCase: UPPER_CASE
 
-  # -----------------------------------------------------------------
   # FUNCTIONS
-  # -----------------------------------------------------------------
-  - key:             readability-identifier-naming.FunctionCase
-    value:           lower_case
-  - key:             readability-identifier-naming.MethodCase
-    value:           lower_case
-  - key:             readability-identifier-naming.ParameterCase
-    value:           lower_case
-...
+  readability-identifier-naming.FunctionCase: lower_case
+  readability-identifier-naming.MethodCase: lower_case
+  readability-identifier-naming.ParameterCase: lower_case

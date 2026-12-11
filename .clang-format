@@ -1,6 +1,8 @@
 #Generated from Visual Studio settings
 ---
-BasedOnStyle: gnu
+BasedOnStyle: GNU
+IndentWidth: 2
+UseTab: Never
 BraceWrapping:
   AfterClass: true
   AfterControlStatement: true
@@ -20,9 +22,11 @@ TabWidth: 2
 PointerAlignment: Left
 BreakConstructorInitializers: BeforeComma
 IndentCaseLabels: true
-Standard: Cpp11
+Standard: c++17
 AlignEscapedNewlines: Left
-AllowShortCaseLabelsOnASingleLine: true
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: InlineOnly
+AllowShortIfStatementsOnASingleLine: Never
 AlwaysBreakTemplateDeclarations: true
 AlwaysBreakAfterReturnType: None
 PenaltyReturnTypeOnItsOwnLine: 120

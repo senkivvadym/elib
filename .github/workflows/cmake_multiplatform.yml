@@ -1,59 +1,153 @@
-name: cmake[windows:cl, ubuntu:gcc]
+name: CMake CI
 
 on:
   push:
     branches: [ "master" ]
   pull_request:
     branches: [ "master" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build:
+  host:
+    name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
 
     strategy:
-      # Set fail-fast to false so if Linux fails, Windows still runs (and vice-versa)
       fail-fast: false
-
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        build_type: [Release, Debug]
-        c_compiler: [gcc, cl]
         include:
-          - os: windows-latest
-            c_compiler: cl
-            cpp_compiler: cl
-          - os: ubuntu-latest
-            c_compiler: gcc
-            cpp_compiler: g++
-        exclude:
-          - os: windows-latest
-            c_compiler: gcc
-          - os: ubuntu-latest
-            c_compiler: cl
+          - name: Ubuntu GCC Debug (ASan/UBSan)
+            os: ubuntu-latest
+            compiler: g++
+            build_type: Debug
+            sanitizer: MaxSan
+            package: false
+          - name: Ubuntu GCC Release
+            os: ubuntu-latest
+            compiler: g++
+            build_type: Release
+            sanitizer: ""
+            package: true
+          - name: Windows MSVC Debug
+            os: windows-latest
+            compiler: cl
+            build_type: Debug
+            sanitizer: ""
+            package: false
+          - name: Windows MSVC Release
+            os: windows-latest
+            compiler: cl
+            build_type: Release
+            sanitizer: ""
+            package: false
 
     steps:
-    - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-    - name: Configure CMake
-      run: >
-        cmake --preset default
-        -DCMAKE_CXX_COMPILER=${{ matrix.cpp_compiler }}
-        -DCMAKE_C_COMPILER=${{ matrix.c_compiler }}
-        -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+      - name: Cache FetchContent dependencies
+        uses: actions/cache@v4
+        with:
+          path: build/fc-deps
+          key: fc-deps-${{ runner.os }}-${{ matrix.compiler }}-${{ matrix.build_type }}-${{ hashFiles('tests/CMakeLists.txt') }}
 
-    - name: Build
-      run: cmake --build build/default --config ${{ matrix.build_type }}
+      - name: Configure CMake
+        run: >
+          cmake --preset default
+          -DCMAKE_CXX_COMPILER=${{ matrix.compiler }}
+          -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          -DCMAKE_VERIFY_INTERFACE_HEADER_SETS=ON
+          -DFETCHCONTENT_BASE_DIR=${{ github.workspace }}/build/fc-deps
+          -DBUILDSYS_SANITIZER=${{ matrix.sanitizer }}
 
-    - name: Test
-      run: ctest --test-dir build/default --build-config ${{ matrix.build_type }} --output-on-failure
+      - name: Build
+        run: cmake --build build/default --config ${{ matrix.build_type }} --parallel
 
-    - name: Test Install
-      # Validates that GNUInstallDirs and target exports are correctly configured
-      run: >
-        cmake --install build/default
-        --config ${{ matrix.build_type }}
-        --prefix ${{ github.workspace }}/install_test_dir
+      - name: Verify interface header sets
+        run: cmake --build build/default --config ${{ matrix.build_type }} --target all_verify_interface_header_sets --parallel
 
-    - name: Package Source
-      # Explicitly use the source config to prevent CPack from attempting binary packaging.
-      run: cpack --config build/default/CPackSourceConfig.cmake
+      - name: Test
+        run: ctest --test-dir build/default --build-config ${{ matrix.build_type }} --output-on-failure --no-tests=error
+
+      - name: Test install and find_package consumption
+        shell: bash
+        run: |
+          set -euo pipefail
+          INSTALL_DIR="${RUNNER_TEMP}/elib-install"
+          CONSUMER_SRC="${RUNNER_TEMP}/elib-consumer"
+          CONSUMER_BUILD="${RUNNER_TEMP}/elib-consumer-build"
+
+          cmake --install build/default --config "${{ matrix.build_type }}" --prefix "${INSTALL_DIR}"
+
+          mkdir -p "${CONSUMER_SRC}"
+          cat <<'EOF' > "${CONSUMER_SRC}/CMakeLists.txt"
+          cmake_minimum_required(VERSION 3.25)
+          project(elib_consumer LANGUAGES CXX)
+          enable_testing()
+          find_package(elib REQUIRED)
+          add_executable(consumer main.cpp)
+          target_compile_definitions(consumer PRIVATE ELIB_USER_ERROR_HANDLER)
+          target_link_libraries(consumer PRIVATE elib::elib)
+          add_test(NAME consumer_smoke COMMAND consumer)
+          EOF
+
+          cat <<'EOF' > "${CONSUMER_SRC}/main.cpp"
+          #include <elib/circular_buffer.h>
+          #include <elib/kernel.h>
+
+          namespace elib
+          {
+            void on_error(const char*, int, const char*) {}
+          }
+
+          int main()
+          {
+            elib::circular_buffer<int, 4> buf;
+            buf.push_back(42);
+            elib::kernel::process_all();
+            return (buf.size() == 1 && buf.front() == 42) ? 0 : 1;
+          }
+          EOF
+
+          cmake -S "${CONSUMER_SRC}" -B "${CONSUMER_BUILD}" \
+            -DCMAKE_PREFIX_PATH="${INSTALL_DIR}" \
+            -DCMAKE_CXX_COMPILER="${{ matrix.compiler }}" \
+            -DCMAKE_BUILD_TYPE="${{ matrix.build_type }}"
+          cmake --build "${CONSUMER_BUILD}" --config "${{ matrix.build_type }}"
+          ctest --test-dir "${CONSUMER_BUILD}" --build-config "${{ matrix.build_type }}" --output-on-failure --no-tests=error
+
+      - name: Package Source
+        if: matrix.package
+        run: cpack --config build/default/CPackSourceConfig.cmake
+
+  arm:
+    name: ARM GCC (${{ matrix.preset }})
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/senkivvadym/arm-embedded-devcontainer:v2.0.0
+
+    strategy:
+      fail-fast: false
+      matrix:
+        preset:
+          - arm_gcc_debug
+          - arm_gcc_release
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Configure CMake
+        run: cmake --preset ${{ matrix.preset }} -DCMAKE_VERIFY_INTERFACE_HEADER_SETS=ON
+
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+
+      - name: Verify interface header sets
+        run: cmake --build --preset ${{ matrix.preset }} --target all_verify_interface_header_sets

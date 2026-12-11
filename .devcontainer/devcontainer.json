@@ -1,0 +1,41 @@
+{
+  "name": "ARM Devcontainer - ${localWorkspaceFolderBasename}",
+  "image": "ghcr.io/senkivvadym/arm-embedded-devcontainer:v2.0.0",
+  "remoteUser": "dev",
+  "runArgs": [
+    "--add-host=host.docker.internal:host-gateway",
+    "--security-opt=no-new-privileges:true"
+  ],
+  "mounts": [
+    "source=${localWorkspaceFolderBasename}-build-linux,target=${containerWorkspaceFolder}/build/Linux,type=volume",
+    "source=${localWorkspaceFolderBasename}-build-meta,target=${containerWorkspaceFolder}/.build-meta,type=volume",
+    "source=${localWorkspaceFolderBasename}-cache,target=${containerWorkspaceFolder}/.cache,type=volume",
+    "source=${localWorkspaceFolderBasename}-clangd-user-cache,target=/home/dev/.cache/clangd,type=volume",
+    "source=arm-ccache,target=/home/dev/.cache/ccache,type=volume"
+  ],
+  "containerEnv": {
+    "CCACHE_DIR": "/home/dev/.cache/ccache",
+    "FIX_UID_DIRS": "${containerWorkspaceFolder}/build/Linux:${containerWorkspaceFolder}/.build-meta:${containerWorkspaceFolder}/.cache:/home/dev/.cache/clangd"
+  },
+  "postCreateCommand": [
+    "sh",
+    "-c",
+    "git config --global --add safe.directory \"$1\" || true",
+    "_",
+    "${containerWorkspaceFolder}"
+  ],
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "clangd.path": "/usr/bin/clangd",
+        "clangd.checkUpdates": false,
+        "cmake.configurePreset": "host_debug"
+      },
+      "extensions": [
+        "ms-vscode.cmake-tools",
+        "llvm-vs-code-extensions.vscode-clangd",
+        "jeff-hykin.better-cpp-syntax"
+      ]
+    }
+  }
+}
