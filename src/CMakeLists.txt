@@ -33,6 +33,7 @@ target_sources(
             ${ELIB_IMPL_INCLUDE_DIR}/kernel.h
             ${ELIB_IMPL_INCLUDE_DIR}/task.h
             ${ELIB_IMPL_INCLUDE_DIR}/list.h
+            ${ELIB_IMPL_INCLUDE_DIR}/spsc_queue.h
 )
 
 target_compile_features(elib PUBLIC cxx_std_17 c_std_17)

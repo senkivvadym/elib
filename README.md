@@ -6,7 +6,7 @@
 
 ## Modules & Features
 
-- **Fixed-memory containers**: `elib::array`, `elib::circular_buffer`, `elib::list`
+- **Fixed-memory containers**: `elib::array`, `elib::circular_buffer`, `elib::list`, `elib::spsc_queue` (lock-free ISR/thread-safe SPSC queue)
 - **Cooperative scheduler & events**: `elib::kernel`, `elib::task`, `elib::generic_task`, `elib::event_loop`
 - **Time management (`elib::time`)**: `core_clock`, `system_clock`, `timer`, `elapsed_timer`, `deadline_timer`
 - **Binary serialization (`elib::data`)**: `output_stream`, `input_stream`, `stream_ext`
@@ -154,7 +154,7 @@ cmake --build --preset host_debug --target all_verify_interface_header_sets
 
 [`.github/workflows/cmake_multiplatform.yml`](.github/workflows/cmake_multiplatform.yml) runs on pushes/PRs to `master` and manual `workflow_dispatch`:
 
-- **Host matrix**: Ubuntu GCC Debug (with `BUILDSYS_SANITIZER=MaxSan`), Ubuntu GCC Release (also packages the source archive via CPack), Windows MSVC Debug, and Windows MSVC Release. Each leg builds, runs `all_verify_interface_header_sets`, executes all Catch2 tests via `ctest`, installs the library, and builds/runs a downstream `find_package(elib REQUIRED)` smoke test.
+- **Host matrix**: Ubuntu GCC Debug (with `BUILDSYS_SANITIZER=MaxSan`), Ubuntu GCC Release (also packages the source archive via CPack), Windows MSVC Debug, and Windows MSVC Release. Each leg builds, runs `all_verify_interface_header_sets`, and executes all Catch2 tests via `ctest`; non-sanitized legs also install the library and build/run a downstream `find_package(elib REQUIRED)` smoke test.
 - **ARM matrix**: Cross-compiles `arm_gcc_debug` and `arm_gcc_release` inside the ARM devcontainer image and runs `all_verify_interface_header_sets`.
 
 ## License & Third-Party Dependencies

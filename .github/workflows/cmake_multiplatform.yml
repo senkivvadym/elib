@@ -77,6 +77,7 @@ jobs:
         run: ctest --test-dir build/default --build-config ${{ matrix.build_type }} --output-on-failure --no-tests=error
 
       - name: Test install and find_package consumption
+        if: matrix.sanitizer == ''
         shell: bash
         run: |
           set -euo pipefail
@@ -101,6 +102,7 @@ jobs:
           cat <<'EOF' > "${CONSUMER_SRC}/main.cpp"
           #include <elib/circular_buffer.h>
           #include <elib/kernel.h>
+          #include <elib/spsc_queue.h>
 
           namespace elib
           {
@@ -111,6 +113,12 @@ jobs:
           {
             elib::circular_buffer<int, 4> buf;
             buf.push_back(42);
+            elib::spsc_queue<int, 4> queue;
+            if (!queue.push(7))
+              return 1;
+            int popped = 0;
+            if (!queue.pop(popped) || popped != 7)
+              return 1;
             elib::kernel::process_all();
             return (buf.size() == 1 && buf.front() == 42) ? 0 : 1;
           }

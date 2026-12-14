@@ -7,7 +7,6 @@
 
 #pragma once
 
-#include <cstdint>
 #include <array>
 #include <algorithm>
 #include <type_traits>
@@ -25,7 +24,7 @@ namespace elib
       using difference_type = typename Container::difference_type;
       using size_type       = typename Container::size_type;
 
-      typedef nonconst_traits<Container> nonconst_self;
+      using nonconst_self = nonconst_traits<Container>;
     };
 
     template<typename Container>
@@ -83,7 +82,8 @@ namespace elib
 
       constexpr circular_buffer_iterator& operator++()
       {
-        if (idx_ != buffer_->size()) ++idx_;
+        if (idx_ != buffer_->size())
+          ++idx_;
         return *this;
       }
 
@@ -96,7 +96,8 @@ namespace elib
 
       constexpr circular_buffer_iterator& operator--()
       {
-        if (idx_ != 0) --idx_;
+        if (idx_ != 0)
+          --idx_;
         return *this;
       }
 
@@ -110,15 +111,19 @@ namespace elib
       // --- Random Access Arithmetic Operators ---
       constexpr circular_buffer_iterator& operator+=(difference_type n)
       {
-        if (n >= 0) idx_ += n;
-        else idx_ -= (-n);
+        if (n >= 0)
+          idx_ += n;
+        else
+          idx_ -= (-n);
         return *this;
       }
 
       constexpr circular_buffer_iterator& operator-=(difference_type n)
       {
-        if (n >= 0) idx_ -= n;
-        else idx_ += (-n);
+        if (n >= 0)
+          idx_ -= n;
+        else
+          idx_ += (-n);
         return *this;
       }
 
@@ -254,9 +259,9 @@ namespace elib
       if (this == &other)
         return *this;
 
-      data_ = std::move(other.data_);
+      data_      = std::move(other.data_);
       first_idx_ = other.first_idx_;
-      size_ = other.size_;
+      size_      = other.size_;
       other.clear();
 
       return *this;
@@ -355,14 +360,16 @@ namespace elib
     /**
      * @brief Access the last element.
      */
-    constexpr reference back() {
+    constexpr reference back()
+    {
       return data_[size_ > 0 ? (first_idx_ + size_ - 1) % Capacity : first_idx_];
     }
 
     /**
      * @brief Access the last element (const).
      */
-    constexpr const_reference back() const {
+    constexpr const_reference back() const
+    {
       return data_[size_ > 0 ? (first_idx_ + size_ - 1) % Capacity : first_idx_];
     }
 
@@ -397,7 +404,7 @@ namespace elib
         return false;
 
       const auto idx = (first_idx_ + size_) % Capacity;
-      data_[idx] = std::forward<T>(value);
+      data_[idx]     = std::forward<T>(value);
       ++size_;
 
       return true;
@@ -438,7 +445,7 @@ namespace elib
       if (full())
         return false;
 
-      first_idx_ = (first_idx_ > 0) ? first_idx_ - 1 : Capacity - 1;
+      first_idx_        = (first_idx_ > 0) ? first_idx_ - 1 : Capacity - 1;
       data_[first_idx_] = std::forward<T>(value);
       ++size_;
 
@@ -460,35 +467,35 @@ namespace elib
       return true;
     }
 
-  /**
-   * @brief Advances the buffer size and returns a pointer to the newly reserved slot.
-   * @return Pointer to the slot, or nullptr if the buffer is full.
-   */
-  constexpr value_type* push_slot_back()
-  {
-    if (full())
-      return nullptr;
+    /**
+     * @brief Advances the buffer size and returns a pointer to the newly reserved slot.
+     * @return Pointer to the slot, or nullptr if the buffer is full.
+     */
+    constexpr value_type* push_slot_back()
+    {
+      if (full())
+        return nullptr;
 
-    const auto idx = (first_idx_ + size_) % Capacity;
-    ++size_;
+      const auto idx = (first_idx_ + size_) % Capacity;
+      ++size_;
 
-    return &data_[idx];
-  }
+      return &data_[idx];
+    }
 
-  /**
-   * @brief Advances the buffer size at the front and returns a pointer to the newly reserved slot.
-   * @return Pointer to the slot, or nullptr if the buffer is full.
-   */
-  constexpr value_type* push_slot_front()
-  {
-    if (full())
-      return nullptr;
+    /**
+     * @brief Advances the buffer size at the front and returns a pointer to the newly reserved slot.
+     * @return Pointer to the slot, or nullptr if the buffer is full.
+     */
+    constexpr value_type* push_slot_front()
+    {
+      if (full())
+        return nullptr;
 
-    first_idx_ = (first_idx_ > 0) ? first_idx_ - 1 : Capacity - 1;
-    ++size_;
+      first_idx_ = (first_idx_ > 0) ? first_idx_ - 1 : Capacity - 1;
+      ++size_;
 
-    return &data_[first_idx_];
-  }
+      return &data_[first_idx_];
+    }
 
     /**
      * @brief Inserts an element at the specified position.
@@ -501,7 +508,7 @@ namespace elib
         return end();
 
       const difference_type index = std::distance(cbegin(), pos);
-      const auto elements_after = static_cast<difference_type>(size() - index);
+      const auto elements_after   = static_cast<difference_type>(size() - index);
 
       if (index < elements_after)
       {
@@ -535,8 +542,8 @@ namespace elib
         return end();
 
       const difference_type index = std::distance(cbegin(), pos);
-      const auto elements_after = static_cast<difference_type>(size() - 1 - index);
-      auto target = std::next(begin(), index);
+      const auto elements_after   = static_cast<difference_type>(size() - 1 - index);
+      auto target                 = std::next(begin(), index);
 
       if (index < elements_after)
       {
@@ -557,7 +564,7 @@ namespace elib
      */
     constexpr void clear()
     {
-      size_  = 0;
+      size_      = 0;
       first_idx_ = 0;
     }
 

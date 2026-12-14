@@ -33,6 +33,7 @@ add_executable(elib.test.unit
   event_loop.cpp
   kernel.cpp
   list.cpp
+  spsc_queue.cpp
 )
 add_executable(elib::test::unit ALIAS elib.test.unit)
 
