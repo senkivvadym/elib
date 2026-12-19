@@ -7,34 +7,46 @@
 
 /**
  * @file event_loop.h
- * @brief A lightweight, static-allocation event loop system for bare-metal embedded C++.
+ * @brief A lightweight, fixed-capacity SPSC event loop system for bare-metal embedded C++.
  *
- * This library provides a type-safe Producer-Consumer mechanism.
- * Modules can declare their own private EventLoops, which automatically register
+ * This library provides a type-safe Single-Producer, Single-Consumer (SPSC) mechanism.
+ * Modules can declare their own private event loops, which automatically register
  * themselves to the central Kernel registry.
  *
  * Key Features:
- * - **Zero Dynamic Allocation**: Uses static arrays and circular buffers.
- * - **Automatic Registration**: Inherits from elib::task; registers on construction, unregisters on destruction.
- * - **Move Semantics**: Safe to return EventLoops from factory functions (Kernel registry is auto-updated).
+ * - **Fixed-Capacity SPSC Queue**: Uses `elib::spsc_queue` (no dynamic allocation for queued events;
+ *   note that `handler_type` is `std::function`, which may allocate if a callable exceeds SBO).
+ * - **Automatic Registration**: Inherits from `elib::task`; registers on construction, unregisters on destruction.
+ * - **Non-Copyable / Non-Movable**: Fixed in memory so a producer (e.g. an ISR) can safely hold a reference.
  * - **Tunable Scheduling**: Supports processing single events (latency focus) or event bursts (throughput focus).
+ *
+ * Concurrency Model:
+ * - **SPSC only**: At most one producer context may call `push()` (e.g. a single non-nested ISR or thread),
+ *   and a single consumer context executes `run()` and `clear()`.
+ * - Multiple concurrent producers (including an ISR plus main-loop code or `handler_` re-pushing into
+ *   the same loop) are **not** safe without external synchronization.
+ * - Construction, destruction, `set_handler()`, and `set_max_events_per_call()` are **not** ISR/thread-safe.
  *
  * Usage Example:
  * @code
  * #include <elib/event_loop.h>
- * * struct motor_event { int speed; };
- * * void setup() {
- * static elib::event_loop<motor_event, 16> motor_loop;
- * * // 1. Configure Logic
- * motor_loop.set_handler([](const MotorEvent& e) {
- * hal::set_pwm(e.speed);
- * });
  *
- * // 2. Optional: Allow processing up to 5 events per kernel tick to clear bursts
- * motorLoop.set_max_events_per_call(5);
+ * struct motor_event { int speed; };
  *
- * // 3. Push Event (safe from ISR)
- * motorLoop.push({100});
+ * void setup()
+ * {
+ *   static elib::event_loop<motor_event, 16> motor_loop;
+ *
+ *   // 1. Configure logic (before enabling producer)
+ *   motor_loop.set_handler([](const motor_event& e) {
+ *     hal::set_pwm(e.speed);
+ *   });
+ *
+ *   // 2. Optional: Allow processing up to 5 events per kernel tick to clear bursts
+ *   motor_loop.set_max_events_per_call(5);
+ *
+ *   // 3. Push event (safe from a single ISR producer)
+ *   [[maybe_unused]] bool ok = motor_loop.push({100});
  * }
  * @endcode
  */
@@ -42,73 +54,54 @@
 #pragma once
 
 #include <elib/task.h>
-#include <elib/circular_buffer.h>
-#include <elib/config.h> // for maxEventPerCallNum
+#include <elib/spsc_queue.h>
+#include <elib/config.h>
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <functional>
-#include <algorithm> // for std::clamp
+#include <limits>
+#include <type_traits>
+#include <utility>
 
 namespace elib
 {
   /**
-   * @brief A type-safe event queue and processor.
-   * * @tparam Event The type of data to store in the queue.
-   * @tparam EventQueueSize The capacity of the internal static buffer.
+   * @brief A type-safe SPSC event queue and processor.
+   *
+   * @tparam Event The type of data to store in the queue.
+   * @tparam EventQueueSize The capacity of the internal SPSC queue
+   *         (must be a non-zero power of 2 and fit in `std::uint32_t`).
    */
   template<typename Event, std::size_t EventQueueSize>
   class event_loop final : public elib::task
   {
+    static_assert(EventQueueSize > 0, "elib::event_loop: EventQueueSize must be greater than 0!");
+    static_assert(EventQueueSize <= std::numeric_limits<std::uint32_t>::max(), "elib::event_loop: EventQueueSize must fit in std::uint32_t!");
+    static_assert((EventQueueSize & (EventQueueSize - 1)) == 0, "elib::event_loop: EventQueueSize must be a power of 2!");
+
   public:
-    using event_type = Event;
+    using event_type   = Event;
     using handler_type = std::function<void(const Event&)>;
 
     /**
-     * @brief Constructs an EventLoop and registers it with the elib::kernel.
+     * @brief Constructs an event_loop and registers it with the elib::kernel.
      * @note If the Kernel registry is full, this will trigger an ELIB_ASSERT (if enabled).
+     *       Not ISR/thread-safe.
      */
     event_loop() = default;
 
-    // --------------------------------------------------------
-    // Move Semantics
-    // --------------------------------------------------------
-    
-    /**
-     * @brief Move Constructor.
-     * Transfers ownership of the event queue and handler.
-     * Automatically updates the Kernel registry to point to the new object address.
-     */
-    event_loop(event_loop&& other) noexcept 
-      : task(std::move(other))
-      , handler_(std::move(other.handler_))
-      , max_events_per_call_(other.max_events_per_call_)
-      , events_(std::move(other.events_))
-    {
-    }
-
-    /**
-     * @brief Move Assignment Operator.
-     * Unregisters the current object, moves data from 'other', and patches the Kernel registry.
-     */
-    event_loop& operator=(event_loop&& other) noexcept
-    {
-      if (this != &other)
-      {
-        task::operator=(std::move(other));
-        handler_ = std::move(other.handler_);
-        max_events_per_call_ = other.max_events_per_call_;
-        events_ = std::move(other.events_);
-      }
-      return *this;
-    }
-
-    // --------------------------------------------------------
-    // Public API
-    // --------------------------------------------------------
+    event_loop(const event_loop&)            = delete;
+    event_loop& operator=(const event_loop&) = delete;
+    event_loop(event_loop&&)                 = delete;
+    event_loop& operator=(event_loop&&)      = delete;
 
     /**
      * @brief Sets the callback to be executed when an event is processed.
-     * @param handler The function to call. 
-     * @note If `nullptr` (or empty std::function) is passed, a default no-op handler 
-     * is set to prevent runtime crashes.
+     * @param handler The function to call.
+     * @note If `nullptr` (or empty std::function) is passed, a default no-op handler
+     *       is set to prevent runtime crashes. Not ISR/thread-safe; configure before
+     *       enabling the producer or while inactive.
      */
     void set_handler(handler_type handler)
     {
@@ -117,12 +110,16 @@ namespace elib
 
     /**
      * @brief Configures the "Burst Mode" for this loop.
-     * * Controls how many events are popped and processed during a single execution
+     *
+     * Controls how many events are popped and processed during a single execution
      * slice of the Kernel.
-     * * @param count Number of events [1, config::max_events_per_call].
+     *
+     * @param count Number of events [1, event::config::max_event_per_call_num].
      * - **1 (Default)**: Best for system responsiveness (fair sharing).
      * - **>1**: Best for clearing backlogs quickly, but consumes more CPU time per slice.
-     * * @note The value is automatically clamped to the global safety limit.
+     *
+     * @note The value is automatically clamped to the global safety limit.
+     *       Not ISR/thread-safe.
      */
     void set_max_events_per_call(std::size_t count)
     {
@@ -132,82 +129,86 @@ namespace elib
     /**
      * @brief Returns the configured maximum number of events processed per call.
      */
-    std::size_t max_events_per_call() const
+    [[nodiscard]] std::size_t max_events_per_call() const noexcept
     {
       return max_events_per_call_;
     }
 
-    // --------------------------------------------------------
-    // Queue Access
-    // --------------------------------------------------------
-
     /**
-     * @brief Pushes an event into the queue.
+     * @brief Pushes an event into the queue (single producer only).
+     * @note Safe to call from an ISR only if no other context calls `push()` concurrently
+     *       and `Event`'s copy construction is ISR-safe.
      * @return true if successful, false if the queue is full.
      */
-    bool push(const Event& event)
+    [[nodiscard]] bool push(const Event& event)
     {
-      return events_.push_back(event);
+      return events_.push(event);
     }
 
     /**
-     * @brief Pushes an event into the queue (Move semantics).
+     * @brief Pushes an event into the queue using move semantics (single producer only).
+     * @note Safe to call from an ISR only if no other context calls `push()` concurrently
+     *       and `Event`'s move construction is ISR-safe.
      * @return true if successful, false if the queue is full.
      */
-    bool push(Event&& event)
+    [[nodiscard]] bool push(Event&& event)
     {
-      return events_.push_back(std::move(event));
+      return events_.push(std::move(event));
     }
 
     /**
-     * @brief Pushes an event, overwriting the oldest one if the queue is full.
-     */
-    void push_over(const Event& event)
-    {
-      events_.push_over(event);
-    }
-
-    /**
-     * @brief Pushes an event, overwriting the oldest one if the queue is full (Move semantics).
-     */
-    void push_over(Event&& event)
-    {
-      events_.push_over(std::move(event));
-    }
-
-    /**
-     * @brief Discards all pending events in the queue.
+     * @brief Discards all pending events in the queue (consumer only).
      */
     void clear()
     {
       events_.clear();
     }
 
-    bool empty() const { return events_.empty(); }
-    bool full() const { return events_.full(); }
-    std::size_t size() const { return events_.size(); }
-    std::size_t capacity() const { return events_.capacity(); }
-
-    // --------------------------------------------------------
-    // ITask Interface Implementation
-    // --------------------------------------------------------
-    
     /**
-     * @brief Kernel entry point.
-     * Processes up to `maxEventsPerCall()` events from the queue.
+     * @brief Checks whether the queue is empty (approximate snapshot; producer or consumer only).
+     */
+    [[nodiscard]] bool empty() const noexcept { return events_.empty(); }
+
+    /**
+     * @brief Checks whether the queue is full (approximate snapshot; producer or consumer only).
+     */
+    [[nodiscard]] bool full() const noexcept { return events_.full(); }
+
+    /**
+     * @brief Returns the number of queued events (approximate snapshot; producer or consumer only).
+     */
+    [[nodiscard]] std::size_t size() const noexcept { return events_.size(); }
+
+    /**
+     * @brief Returns the fixed capacity of the queue.
+     */
+    [[nodiscard]] static constexpr std::size_t capacity() noexcept { return EventQueueSize; }
+
+    /**
+     * @brief Kernel entry point (consumer only).
+     * Processes up to `max_events_per_call()` events from the queue.
      * @note Users should not call this manually; let `elib::kernel::process_all()` drive it.
      */
     void run() override
     {
-      if (events_.empty())
-        return;
-
-      for (std::size_t count = max_events_per_call_; count > 0 && !events_.empty(); --count)
+      for (std::size_t count = max_events_per_call_; count > 0; --count)
       {
-        Event pending = std::move(events_.front());
-        events_.pop_front();
+        Event* front = events_.front();
+        if (!front)
+          break;
 
-        handler_(pending);
+        if constexpr (std::is_move_constructible_v<Event>)
+        {
+          Event pending(std::move(*front));
+          events_.pop();
+          handler_(pending);
+        }
+        else
+        {
+          Event pending(*front);
+          events_.pop();
+          handler_(pending);
+        }
       }
     }
 
@@ -215,7 +216,7 @@ namespace elib
     static void empty_handler(const Event&) {}
 
     handler_type handler_{empty_handler};
-    std::size_t max_events_per_call_{1}; 
-    circular_buffer<Event, EventQueueSize> events_;
+    std::size_t max_events_per_call_{1};
+    spsc_queue<Event, static_cast<std::uint32_t>(EventQueueSize)> events_;
   };
 }
