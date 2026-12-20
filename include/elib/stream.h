@@ -1,17 +1,15 @@
-/////////////////////////////////////////////////////////////
-//          Copyright Vadym Senkiv 2026.
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          https://www.boost.org/LICENSE_1_0.txt)
-/////////////////////////////////////////////////////////////
+// Copyright (c) 2024-2026 Vadym Senkiv
+// SPDX-License-Identifier: BSL-1.0
 
-/**
- * @file stream.h
- * @brief Zero-allocation, bare-metal memory stream module.
- *
- * Provides highly efficient input and output stream wrappers around raw memory buffers
- * and static arrays. Supports fundamental types while preventing out-of-bounds access.
- */
+/*!
+  \file stream.h
+  \ingroup elib_data
+  Zero-allocation binary input and output memory streams.
+
+  Wraps raw buffers and arrays with bounds checking for arithmetic and enum types.
+  An overflow flag latches whenever an operation would exceed capacity and stays
+  set until `seek()` succeeds.
+*/
 
 #pragma once
 
@@ -22,47 +20,59 @@
 
 namespace elib::data
 {
-  /**
-   * @brief Base class for memory streams managing buffer state and bounds.
-   * @tparam readOnly True if the underlying buffer should be accessed via const pointers.
-   */
+  /*!
+    Base class managing buffer pointer, cursor position, capacity, and overflow state.
+
+    \tparam readOnly If `true`, exposes the underlying buffer through const byte pointers.
+  */
   template<bool readOnly = true>
   class stream_base
   {
   public:
-    using byte = std::conditional_t<readOnly, const std::uint8_t, std::uint8_t>;
-    using byte_pointer = byte*;
+    //! \name Member Types
+    //! @{
 
-    /**
-     * @brief Constructs a stream base with a buffer and its size.
-     * @param buffer Pointer to the start of the memory buffer.
-     * @param size The maximum size of the buffer in bytes.
-     */
+    //! Stream byte and byte-pointer aliases (const-qualified when \p readOnly is `true`).
+    using byte         = std::conditional_t<readOnly, const std::uint8_t, std::uint8_t>;
+    using byte_pointer = byte*;
+    //! @}
+
+    /*!
+      Constructs a stream over [\p buffer, \p buffer + \p size).
+
+      \param buffer Underlying memory buffer.
+      \param size Buffer capacity in bytes.
+    */
     constexpr stream_base(byte_pointer buffer, std::size_t size)
       : bytes_{buffer}
       , limit_{size}
     {
     }
 
-    /// @return The underlying byte buffer pointer.
+    //! \name Accessors
+    //! @{
+
+    //! Returns a pointer to the start of the underlying byte buffer.
     constexpr byte_pointer data() { return bytes_; }
-    /// @return The underlying const byte buffer pointer.
+    //! \overload
     constexpr byte_pointer data() const { return bytes_; }
 
-    /// @return The current cursor position in bytes.
+    //! Returns the current cursor offset in bytes.
     constexpr std::size_t pos() const { return pos_; }
 
-    /// @return The total capacity (maximum size) of the underlying buffer.
+    //! Returns the total buffer capacity in bytes.
     constexpr std::size_t capacity() const { return limit_; }
 
-    /// @return True if a read/write operation attempted to exceed the buffer limit.
+    //! Returns `true` if any operation attempted to exceed buffer capacity since the last successful `seek()`.
     constexpr bool overflow() const { return overflow_; }
+    //! @}
 
-    /**
-     * @brief Adjusts the current read/write cursor position.
-     * @param pos The new byte offset to seek to.
-     * @return True if the seek was successful, false if it exceeds the limit.
-     */
+    /*!
+      Moves the cursor to byte offset \p pos and clears the overflow flag.
+
+      \param pos Target offset; must be `< capacity()` (or `0` when capacity is `0`).
+      \return `true` on success, `false` if \p pos is out of bounds.
+    */
     constexpr bool seek(std::size_t pos)
     {
       if (!pos && !limit_)
@@ -89,23 +99,26 @@ namespace elib::data
     std::size_t limit_{};
 
   protected:
-    /// Trait enabling templates only for fundamental arithmetic types and enums.
+    //! \name Helpers
+    //! @{
+
+    //! SFINAE constraint enabling overloads only for arithmetic and enum types.
     template<typename T>
     using enable_if_trivial = std::enable_if_t<std::is_arithmetic_v<T> || std::is_enum_v<T>, T>;
 
-    /// @return Total bytes in a std::array.
+    //! Returns the byte size of a `std::array`.
     template<typename T, std::size_t N>
     static constexpr std::size_t size_bytes(const std::array<T, N>&) noexcept { return N * sizeof(T); }
 
-    /// @return Total bytes in a C-style array.
+    //! \overload
     template<typename T, std::size_t N>
     static constexpr std::size_t size_bytes(const T(&)[N]) noexcept { return N * sizeof(T); }
 
-    /**
-     * @brief Verifies if the incoming operation exceeds the limit and sets the overflow flag.
-     * @param size Bytes requested for the operation.
-     * @return True if overflowed, false otherwise.
-     */
+    /*!
+      Checks whether writing/reading \p size bytes exceeds capacity and latches overflow if so.
+
+      \return `true` if overflowed, `false` otherwise.
+    */
     constexpr bool set_overflow(std::size_t size) noexcept
     {
       if ((pos_ + size) > limit_)
@@ -114,59 +127,56 @@ namespace elib::data
       return overflow_;
     }
 
+    //! \overload
     template<typename T, std::size_t N>
     constexpr bool set_overflow(const std::array<T, N>&) noexcept { return set_overflow(N * sizeof(T)); }
 
+    //! \overload
     template<typename T, std::size_t N>
     constexpr bool set_overflow(const T(&)[N]) noexcept { return set_overflow(N * sizeof(T)); }
 
-    /// @brief Advances the cursor position.
+    //! Advances the cursor by \p n bytes.
     constexpr void increment(std::size_t n) { pos_ += n; }
 
-    /// @return Memory address of the current cursor position.
+    //! Returns the memory address at the current cursor position.
     inline byte_pointer current_address() { return bytes_ + pos_;}
+    //! @}
   };
 
-  /**
-   * @brief Stream for writing binary data into an underlying mutable memory buffer.
-   */
+  //! Stream for writing binary data into a mutable memory buffer.
   class output_stream : public stream_base<false>
   {
   public:
-    /**
-     * @brief Constructs an output stream over a std::array.
-     * @tparam T Underlying array type.
-     * @tparam N Array capacity.
-     */
+    //! \name Constructors
+    //! @{
+
+    //! Constructs an output stream over a mutable buffer or array of trivial elements.
     template<typename T, std::size_t N, typename = enable_if_trivial<T>>
     constexpr output_stream(std::array<T, N>& array)
       : stream_base{reinterpret_cast<byte_pointer>(array.data()), size_bytes(array)}
     {
     }
 
-    /**
-     * @brief Constructs an output stream over a C-style array.
-     */
     template<typename T, std::size_t N, typename = enable_if_trivial<T>>
     constexpr output_stream(T (&array)[N])
       : stream_base{reinterpret_cast<byte_pointer>(array), size_bytes(array)}
     {
     }
 
-    /**
-     * @brief Constructs an output stream over a raw memory block.
-     */
     constexpr output_stream(byte_pointer array, std::size_t size)
       : stream_base{array, size}
     {
     }
+    //! @}
 
-    /**
-     * @brief Writes an opaque block of memory into the stream.
-     * @param data Pointer to the source data block.
-     * @param size Size of the data block in bytes.
-     * @return True if successful, false on overflow.
-     */
+    //! \name Write Operations
+    //! @{
+
+    /*!
+      Writes \p size bytes from \p data into the stream.
+
+      \return `true` on success (or if `\p size == 0`), `false` on overflow.
+    */
     bool write(const void* data, std::size_t size)
     {
       if (!size) return true;
@@ -180,9 +190,11 @@ namespace elib::data
       return true;
     }
 
-    /**
-     * @brief Writes a single trivial value into the stream.
-     */
+    /*!
+      Writes a trivial value or array of trivial values into the stream.
+
+      \return `true` on success, `false` on overflow.
+    */
     template<typename T, typename = enable_if_trivial<T>>
     bool write(T value)
     {
@@ -199,9 +211,6 @@ namespace elib::data
       return true;
     }
 
-    /**
-     * @brief Writes a C-style array of trivial types into the stream.
-     */
     template<typename T, std::size_t size, typename = enable_if_trivial<T>>
     bool write(const T(&array)[size])
     {
@@ -214,9 +223,6 @@ namespace elib::data
       return true;
     }
 
-    /**
-     * @brief Writes a std::array of trivial types into the stream.
-     */
     template<typename T, std::size_t size, typename = enable_if_trivial<T>>
     bool write(const std::array<T, size>& array)
     {
@@ -228,9 +234,12 @@ namespace elib::data
       increment(underlyingSize);
       return true;
     }
+    //! @}
 
-    // Stream operator overloads for output
+    //! \name Stream Operators
+    //! @{
 
+    //! Writes a trivial value or array into the stream; check `overflow()` for failure.
     template<typename T, typename = enable_if_trivial<T>>
     output_stream& operator<<(T value)
     {
@@ -251,46 +260,43 @@ namespace elib::data
       static_cast<void>(write(array));
       return *this;
     }
+    //! @}
   };
 
-  /**
-   * @brief Stream for reading binary data from an underlying read-only memory buffer.
-   */
+  //! Stream for reading binary data from a read-only memory buffer.
   class input_stream : public stream_base<true>
   {
   public:
-    /**
-     * @brief Constructs an input stream over a read-only std::array.
-     */
+    //! \name Constructors
+    //! @{
+
+    //! Constructs an input stream over a read-only buffer or array of trivial elements.
     template<typename T, std::size_t N, typename = enable_if_trivial<T>>
     constexpr input_stream(const std::array<T, N>& array)
       : stream_base{reinterpret_cast<byte_pointer>(array.data()), size_bytes(array)}
     {
     }
 
-    /**
-     * @brief Constructs an input stream over a read-only C-style array.
-     */
     template<typename T, std::size_t N, typename = enable_if_trivial<T>>
     constexpr input_stream(const T (&array)[N])
       : stream_base{reinterpret_cast<byte_pointer>(array), size_bytes(array)}
     {
     }
 
-    /**
-     * @brief Constructs an input stream over a read-only raw memory block.
-     */
     constexpr input_stream(byte_pointer array, std::size_t size)
       : stream_base{array, size}
     {
     }
+    //! @}
 
-    /**
-     * @brief Reads an opaque block of memory from the stream.
-     * @param data Pointer to the destination data block.
-     * @param size Size of the data block in bytes to read.
-     * @return True if successful, false on overflow.
-     */
+    //! \name Read Operations
+    //! @{
+
+    /*!
+      Reads \p size bytes from the stream into \p data.
+
+      \return `true` on success (or if `\p size == 0`), `false` on overflow.
+    */
     bool read(void* data, std::size_t size)
     {
       if (!size) return true;
@@ -304,9 +310,7 @@ namespace elib::data
       return true;
     }
 
-    /**
-     * @brief Extracts and returns a single trivial value from the stream.
-     */
+    //! Extracts and returns a trivial value (returns value-initialized `T{}` on overflow).
     template<typename T, typename = enable_if_trivial<T>>
     T read()
     {
@@ -315,9 +319,11 @@ namespace elib::data
       return value;
     }
 
-    /**
-     * @brief Reads a single trivial value from the stream into the provided reference.
-     */
+    /*!
+      Reads a trivial value or array of trivial values from the stream.
+
+      \return `true` on success, `false` on overflow.
+    */
     template<typename T, typename = enable_if_trivial<T>>
     bool read(T& value)
     {
@@ -337,9 +343,6 @@ namespace elib::data
       return true;
     }
 
-    /**
-     * @brief Reads from the stream into a C-style array of trivial types.
-     */
     template<typename T, std::size_t size, typename = enable_if_trivial<T>>
     bool read(T(&array)[size])
     {
@@ -352,9 +355,6 @@ namespace elib::data
       return true;
     }
 
-    /**
-     * @brief Reads from the stream into a std::array of trivial types.
-     */
     template<typename T, std::size_t size, typename = enable_if_trivial<T>>
     bool read(std::array<T, size>& array)
     {
@@ -366,9 +366,12 @@ namespace elib::data
       increment(underlyingSize);
       return true;
     }
+    //! @}
 
-    // Stream operator overloads for input
+    //! \name Stream Operators
+    //! @{
 
+    //! Reads a trivial value or array from the stream; check `overflow()` for failure.
     template<typename T, typename = enable_if_trivial<T>>
     input_stream& operator>>(T& value)
     {
@@ -389,5 +392,6 @@ namespace elib::data
       static_cast<void>(read(array));
       return *this;
     }
+    //! @}
   };
 }

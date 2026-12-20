@@ -1,16 +1,19 @@
-/**
- * @file assert.h
- * @brief Runtime assertion and panic handling.
- *
- * This file provides macros for runtime checks (ELIB_ASSERT) and unconditional
- * failures (ELIB_PANIC). It calls std::abort() by default, which works on
- * both host (terminates process) and embedded (links to system exit handler).
- *
- * Configuration Macros (define in elib.tweaks.h):
- * - ELIB_CONFIG_NO_ASSERTS: If defined, ALL assertions (including critical) are compiled out.
- * - ELIB_USER_ERROR_HANDLER: If defined, the user must implement `elib::onError`.
- * - NDEBUG: Standard C++ macro. If defined, ELIB_ASSERT_DEBUG is compiled out.
- */
+// Copyright (c) 2024-2026 Vadym Senkiv
+// SPDX-License-Identifier: BSL-1.0
+
+/*!
+  \file assert.h
+  \ingroup elib_core
+  Runtime assertion and panic handling macros.
+
+  Failed checks invoke `elib::on_error()`, which calls `std::abort()` by default
+  (terminating host processes or linking to the system exit handler on embedded targets).
+
+  Configuration macros (define in `elib.tweaks.h` or build flags):
+  - `ELIB_CONFIG_NO_ASSERTS`: Compiles out all assertions, including critical checks.
+  - `ELIB_USER_ERROR_HANDLER`: Requires the application to define `elib::on_error()`.
+  - `NDEBUG`: Standard macro disabling `ELIB_ASSERT_DEBUG`.
+*/
 
 #pragma once
 
@@ -20,18 +23,20 @@
 namespace elib
 {
 #if defined(ELIB_USER_ERROR_HANDLER)
-  /**
-   * @brief User-defined error handler.
-   * @note Must be implemented in application code if ELIB_USER_ERROR_HANDLER is defined.
-   */
+  /*!
+    User-defined error handler invoked by `ELIB_ASSERT` and `ELIB_PANIC`.
+
+    \note Must be implemented by the application when `ELIB_USER_ERROR_HANDLER` is defined.
+  */
   extern void on_error(const char* file, int line, const char* message);
 
 #else
-  /**
-   * @brief Default portable error handler.
-   * Calls std::abort(), which terminates the process on Host
-   * and calls the system exit handler (e.g. _exit) on Embedded.
-   */
+  /*!
+    Default portable error handler invoking `std::abort()`.
+
+    Terminates the process on host builds and delegates to the system exit handler
+    (e.g., `_exit`) on embedded targets.
+  */
   inline void on_error(const char* /*file*/, int /*line*/, const char* /*message*/)
   {
     std::abort();
@@ -45,11 +50,14 @@ namespace elib
 
 #if defined(ELIB_CONFIG_NO_ASSERTS)
 
+  //! Evaluates \p condition and calls `elib::on_error()` with \p message on failure (no-op when `ELIB_CONFIG_NO_ASSERTS` is defined).
   #define ELIB_ASSERT(condition, message) ((void)0)
+  //! Unconditionally calls `elib::on_error()` with \p message (no-op when `ELIB_CONFIG_NO_ASSERTS` is defined).
   #define ELIB_PANIC(message)             ((void)0)
 
 #else
 
+  //! Evaluates \p condition and calls `elib::on_error()` with \p message on failure (no-op when `ELIB_CONFIG_NO_ASSERTS` is defined).
   #define ELIB_ASSERT(condition, message) \
     do { \
       if (!(condition)) { \
@@ -57,6 +65,7 @@ namespace elib
       } \
     } while (0)
 
+  //! Unconditionally calls `elib::on_error()` with \p message (no-op when `ELIB_CONFIG_NO_ASSERTS` is defined).
   #define ELIB_PANIC(message) \
     ::elib::on_error(__FILE__, __LINE__, message)
 
@@ -70,7 +79,9 @@ namespace elib
 // 2. NDEBUG is NOT defined (Standard Release Switch)
 
 #if !defined(ELIB_CONFIG_NO_ASSERTS) && !defined(NDEBUG)
+  //! Debug-only assertion active when neither `ELIB_CONFIG_NO_ASSERTS` nor `NDEBUG` is defined.
   #define ELIB_ASSERT_DEBUG(condition, message) ELIB_ASSERT(condition, message)
 #else
+  //! Debug-only assertion active when neither `ELIB_CONFIG_NO_ASSERTS` nor `NDEBUG` is defined.
   #define ELIB_ASSERT_DEBUG(condition, message) ((void)0)
 #endif

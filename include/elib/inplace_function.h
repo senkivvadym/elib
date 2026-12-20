@@ -1,13 +1,16 @@
-/////////////////////////////////////////////////////////////
-//          Copyright Vadym Senkiv 2025.
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          https://www.boost.org/LICENSE_1_0.txt)
-/////////////////////////////////////////////////////////////
+// Copyright (c) 2024-2026 Vadym Senkiv
+// SPDX-License-Identifier: BSL-1.0
+
+/*!
+  \file inplace_function.h
+  \ingroup elib_vocabulary
+  Alias for SG14 `stdext::inplace_function`.
+*/
 
 #include <elib/external/SG14/inplace_function.h>
 
 namespace elib
 {
+  //! Fixed-storage, non-allocating owning callable wrapper (`stdext::inplace_function`).
   using stdext::inplace_function;
 }

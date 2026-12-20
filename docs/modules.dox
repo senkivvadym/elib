@@ -1,0 +1,74 @@
+/*!
+  \defgroup elib_containers Fixed-Memory Containers
+  Static-capacity containers designed for bare-metal embedded systems without heap allocation.
+*/
+
+/*!
+  \defgroup elib_scheduler Cooperative Scheduler & Events
+  Round-robin cooperative kernel, task abstractions, and fixed-capacity SPSC event loops.
+*/
+
+/*!
+  \defgroup elib_time Time Management
+  Clocks, software timers, elapsed timers, and deadline helpers.
+*/
+
+/*!
+  \defgroup elib_data Binary Serialization
+  Zero-allocation input and output binary streams over raw buffers and contiguous containers.
+*/
+
+/*!
+  \defgroup elib_core Configuration, Assertions & Utilities
+  Compile-time configuration hooks, assertions, callbacks, RAII guards, storage, and helpers.
+*/
+
+/*!
+  \defgroup elib_vocabulary Vocabulary Type Aliases
+  Aliases wrapping vendored C++17 backports of standard vocabulary types.
+*/
+
+//! Top-level namespace for `elib`.
+namespace elib
+{
+  //! Cooperative round-robin task scheduler.
+  namespace kernel
+  {
+    //! Compile-time configuration defaults for `elib::kernel`.
+    namespace config
+    {
+    }
+  }
+
+  //! Event loop namespace.
+  namespace event
+  {
+    //! Compile-time configuration defaults for `elib::event_loop`.
+    namespace config
+    {
+    }
+  }
+
+  //! Time clocks and timer utilities.
+  namespace time
+  {
+    //! Active compile-time configuration for `elib::time`.
+    namespace config
+    {
+      //! Default compile-time configuration values for `elib::time`.
+      namespace defaults
+      {
+      }
+    }
+  }
+
+  //! Zero-allocation binary serialization streams and extensions.
+  namespace data
+  {
+  }
+
+  //! Low-level memory management utilities.
+  namespace memory
+  {
+  }
+}

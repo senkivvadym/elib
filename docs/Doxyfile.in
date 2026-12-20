@@ -1,0 +1,51 @@
+# Doxyfile.in — configured by CMake when ELIB_BUILD_DOCS=ON
+
+PROJECT_NAME           = "elib"
+PROJECT_NUMBER         = @PROJECT_VERSION@
+PROJECT_BRIEF          = "Lightweight C++17 library for bare-metal embedded systems"
+OUTPUT_DIRECTORY       = @CMAKE_CURRENT_BINARY_DIR@/docs
+
+INPUT                  = @PROJECT_SOURCE_DIR@/README.md \
+                         @PROJECT_SOURCE_DIR@/DOCUMENTATION.md \
+                         @PROJECT_SOURCE_DIR@/NAMING.md \
+                         @PROJECT_SOURCE_DIR@/DEPENDECIES.md \
+                         @PROJECT_SOURCE_DIR@/docs/modules.dox \
+                         @PROJECT_SOURCE_DIR@/include/elib
+RECURSIVE              = YES
+FILE_PATTERNS          = *.h *.hpp *.dox *.md
+EXCLUDE                = @PROJECT_SOURCE_DIR@/include/elib/external
+EXCLUDE_SYMBOLS        = *::detail *::detail::* *::impl *::impl::* *::manual_storage*
+USE_MDFILE_AS_MAINPAGE = @PROJECT_SOURCE_DIR@/README.md
+
+QT_AUTOBRIEF           = YES
+DISTRIBUTE_GROUP_DOC   = YES
+MARKDOWN_SUPPORT       = YES
+BUILTIN_STL_SUPPORT    = YES
+
+EXTRACT_ALL            = NO
+EXTRACT_PRIVATE        = NO
+EXTRACT_STATIC         = YES
+EXTRACT_LOCAL_CLASSES  = NO
+HIDE_UNDOC_MEMBERS     = NO
+HIDE_UNDOC_CLASSES     = NO
+
+QUIET                  = YES
+WARNINGS               = YES
+WARN_IF_UNDOCUMENTED   = YES
+WARN_IF_DOC_ERROR      = YES
+WARN_IF_INCOMPLETE_DOC = YES
+WARN_NO_PARAMDOC       = NO
+WARN_AS_ERROR          = YES
+
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = NO
+SEARCH_INCLUDES        = NO
+
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+HAVE_DOT               = @ELIB_DOXYGEN_HAVE_DOT@
+
+FULL_PATH_NAMES        = YES
+STRIP_FROM_PATH        = @PROJECT_SOURCE_DIR@/include
+STRIP_FROM_INC_PATH    = @PROJECT_SOURCE_DIR@/include

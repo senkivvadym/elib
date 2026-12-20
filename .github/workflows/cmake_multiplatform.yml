@@ -139,7 +139,7 @@ jobs:
     name: ARM GCC (${{ matrix.preset }})
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/senkivvadym/arm-embedded-devcontainer:v2.0.0
+      image: ghcr.io/senkivvadym/arm-embedded-devcontainer:v2.2
 
     strategy:
       fail-fast: false
@@ -159,3 +159,18 @@ jobs:
 
       - name: Verify interface header sets
         run: cmake --build --preset ${{ matrix.preset }} --target all_verify_interface_header_sets
+
+  docs:
+    name: Doxygen Docs
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/senkivvadym/arm-embedded-devcontainer:v2.2
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Configure CMake
+        run: cmake --preset default -DELIB_BUILD_DOCS=ON -DBUILD_TESTING=OFF
+
+      - name: Build Documentation
+        run: cmake --build build/default --target docs

@@ -1,14 +1,11 @@
-/////////////////////////////////////////////////////////////
-//          Copyright Vadym Senkiv 2026.
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          https://www.boost.org/LICENSE_1_0.txt)
-/////////////////////////////////////////////////////////////
+// Copyright (c) 2024-2026 Vadym Senkiv
+// SPDX-License-Identifier: BSL-1.0
 
-/**
- * @file list.h
- * @brief A fixed-capacity, doubly-linked list for embedded systems.
- */
+/*!
+  \file list.h
+  \ingroup elib_containers
+  Fixed-capacity, doubly-linked list backed by an internal node pool.
+*/
 #pragma once
 
 #include <cstddef>
@@ -21,18 +18,16 @@
 
 namespace elib
 {
-  /**
-   * @brief A fixed-capacity, doubly-linked list designed for embedded systems.
-   * @tparam T The type of the elements to be stored.
-   * @tparam Capacity The maximum number of elements the list can hold.
-   *
-   * @details
-   * `elib::list` provides a `std::list`-like interface but avoids dynamic memory allocation.
-   * All nodes are stored in an internal, fixed-size pool (`std::array`), making it suitable
-   * for environments where the heap is unavailable or its use is restricted.
-   *
-   * It supports types that are not default-constructible through a manual lifetime management strategy.
-   */
+  /*!
+    Fixed-capacity, doubly-linked list without heap allocation.
+
+    All nodes live in an internal `std::array` pool. Non-trivial and
+    non-default-constructible element types are supported via manual lifetime
+    management.
+
+    \tparam T Element type stored in the list.
+    \tparam Capacity Maximum number of elements (must be > 0).
+  */
   template<typename T, std::size_t Capacity>
   class list
   {
@@ -45,7 +40,7 @@ namespace elib
                                             std::is_default_constructible_v<T> &&
                                             std::is_copy_assignable_v<T>;
 
-    /// @brief Direct storage for trivially constructible/destructible types.
+    // Direct storage for trivially constructible/destructible types.
     struct direct_storage
     {
       T value;
@@ -59,7 +54,7 @@ namespace elib
       void destroy() {} // No-op for trivial types
     };
 
-    /// @brief Manual lifetime management for complex or non-default-constructible types.
+    // Manual lifetime management for complex or non-default-constructible types.
     struct manual_storage
     {
       union { T value; }; // Anonymous union prevents default construction
@@ -81,7 +76,7 @@ namespace elib
 
     using storage_type = std::conditional_t<is_simple_value, direct_storage, manual_storage>;
 
-    /// @brief Internal node structure for the linked list.
+    // Internal node structure for the linked list.
     struct node_type
     {
       node_type* prev{nullptr};
@@ -127,7 +122,7 @@ namespace elib
       }
     };
 
-    /// @brief A fixed-size pool allocator for list nodes.
+    // Fixed-size pool allocator for list nodes.
     struct node_pool
     {
       node_pool()
@@ -174,10 +169,7 @@ namespace elib
       std::array<node_type, Capacity> pool{};
     };
 
-    /**
-     * @brief A base template for the list's bidirectional iterators.
-     * @tparam ValueType The type of the value the iterator points to (T or const T).
-     */
+    // Base template for the list's bidirectional iterators.
     template<typename ValueType>
     struct iterator_base
     {
@@ -190,13 +182,7 @@ namespace elib
       node_type* node;
       node_type* tail;
 
-      /**
-       * @brief Dereferences the iterator to access the element.
-       */
       reference operator*() { return node->storage.value; }
-      /**
-       * @brief Dereferences the iterator to access a member of the element.
-       */
       pointer operator->() { return &(node->storage.value); }
 
       iterator_base& operator++()
@@ -235,17 +221,11 @@ namespace elib
         return !(*this == other);
       }
 
-      /**
-       * @brief Compares two iterators for equality.
-       */
       friend bool operator==(const iterator_base& lhs, const iterator_base& rhs)
       {
         return lhs.node == rhs.node;
       }
 
-      /**
-       * @brief Compares two iterators for inequality.
-       */
       friend bool operator!=(const iterator_base& lhs, const iterator_base& rhs)
       {
         return lhs.node != rhs.node;
@@ -269,34 +249,29 @@ namespace elib
     node_pool pool_;
 
   public:
+    //! \name Member Types
+    //! @{
+
+    //! Standard container type alias.
     using value_type      = T;
     using reference       = T&;
     using const_reference = const T&;
     using iterator        = iterator_base<T>;
     using const_iterator  = iterator_base<const T>;
     using size_type       = std::size_t;
+    //! @}
 
-    /**
-     * @brief Default constructor. Creates an empty list.
-     */
+    //! Constructs an empty list.
     list() = default;
 
-    /**
-     * @brief Constructs the list with the contents of the initializer list.
-     * @param init Initializer list to initialize the elements of the list with.
-     */
+    //! Constructs the list from \p init (inserting at most `Capacity` elements).
     list(std::initializer_list<T> init)
     {
       for (auto&& value : init)
         emplace_back(std::move(value));
     }
 
-    /**
-     * @brief Constructs the list with the contents of the range [first, last).
-     * @tparam InputIt Input iterator type.
-     * @param first The beginning of the range to copy from.
-     * @param last The end of the range to copy from.
-     */
+    //! Constructs the list from `[first, last)` (inserting at most `Capacity` elements).
     template< class InputIt >
     list(InputIt first, InputIt last)
     {
@@ -305,21 +280,13 @@ namespace elib
       });
     }
 
-    /**
-     * @brief Copy constructor. Creates a deep copy of another list.
-     * @param other The list to copy from.
-     */
+    //! Copy constructor. Performs a deep copy of \p other.
     list(const list& other)
     {
       *this = other;
     }
 
-    /**
-     * @brief Copy assignment operator.
-     * @details Clears the current list and performs a deep copy of the other list's elements.
-     * @param other The list to copy from.
-     * @return A reference to this list.
-     */
+    //! Copy assignment operator. Clears this list and deep-copies \p other.
     list& operator=(const list& other)
     {
       if (this == &other)
@@ -333,25 +300,22 @@ namespace elib
       return *this;
     }
 
-    /**
-     * @brief Move constructor.
-     * @details Since the node pool is internal, this performs a deep copy and clears the source list.
-     * It is not an O(1) operation.
-     * @param other The list to move from.
-     */
+    /*!
+      Move constructor.
+
+      \note O(N): moves elements into this instance's internal node pool and clears \p other.
+    */
     list(list&& other)
     {
       *this = std::move(other);
       other.clear();
     }
 
-    /**
-     * @brief Move assignment operator.
-     * @details Since the node pool is internal, this performs a deep copy and clears the source list.
-     * It is not an O(1) operation.
-     * @param other The list to move from.
-     * @return A reference to this list.
-     */
+    /*!
+      Move assignment operator.
+
+      \note O(N): clears this list, moves elements from \p other into this pool, and clears \p other.
+    */
     list& operator=(list&& other)
     {
       if (this == &other)
@@ -367,33 +331,36 @@ namespace elib
       return *this;
     }
 
-    /**
-     * @brief Destructor. Clears the list and destroys all elements.
-     */
+    //! Destroys all elements and clears the list.
     ~list()
     {
       clear();
     }
 
-    /**
-     * @brief Appends an element to the end of the list.
-     * @param value The value to add.
-     * @return `true` if the element was added successfully, `false` if the list was full.
-     */
+    //! \name Modifiers
+    //! @{
+
+    /*!
+      Appends \p value to the end of the list.
+
+      \return `true` if added, `false` if the list is full.
+    */
     bool push_back(const T& value)
     {
       return emplace_back(value);
     }
 
+    //! \overload
     bool push_back(T&& value)
     {
       return emplace_back(std::move(value));
     }
 
-    /**
-     * @brief Removes the last element from the list.
-     * @return `true` if an element was removed, `false` if the list was empty.
-     */
+    /*!
+      Removes the last element from the list.
+
+      \return `true` if removed, `false` if the list is empty.
+    */
     bool pop_back()
     {
       if (!tail_) // list is empty
@@ -415,25 +382,27 @@ namespace elib
       return true;
     }
 
-    /**
-     * @brief Prepends an element to the beginning of the list.
-     * @param value The value to add.
-     * @return `true` if the element was added successfully, `false` if the list was full.
-     */
+    /*!
+      Prepends \p value to the beginning of the list.
+
+      \return `true` if added, `false` if the list is full.
+    */
     bool push_front(const T& value)
     {
       return emplace_front(value);
     }
 
+    //! \overload
     bool push_front(T&& value)
     {
       return emplace_front(std::move(value));
     }
 
-    /**
-     * @brief Removes the first element from the list.
-     * @return `true` if an element was removed, `false` if the list was empty.
-     */
+    /*!
+      Removes the first element from the list.
+
+      \return `true` if removed, `false` if the list is empty.
+    */
     bool pop_front()
     {
       if (!head_)
@@ -455,30 +424,27 @@ namespace elib
       return true;
     }
 
-    /**
-     * @brief Inserts an element before the given position.
-     * @param it Iterator before which the new element will be inserted.
-     * @param value The value of the element to insert.
-     * @return An iterator pointing to the newly inserted element, or `end()` if the
-     *         list is full or the iterator is invalid.
-     */
+    /*!
+      Inserts \p value before \p it.
+
+      \return Iterator to the inserted element, or `end()` if full or \p it is invalid.
+    */
     iterator insert(const_iterator it, const T& value)
     {
       return emplace(it, value);
     }
 
+    //! \overload
     iterator insert(const_iterator it, T&& value)
     {
       return emplace(it, std::move(value));
     }
 
+    /*!
+      Erases the element at \p it.
 
-    /**
-     * @brief Erases the element at the specified position.
-     * @param it Iterator to the element to remove.
-     * @return An iterator pointing to the element that followed the erased element,
-     *         or `end()` if the last element was erased or the iterator was invalid.
-     */
+      \return Iterator following the erased element, or `end()` if empty, last element, or invalid.
+    */
     iterator erase(iterator it)
     {
       if (empty() || it == end() || !is_belong_to_this(it))
@@ -498,14 +464,11 @@ namespace elib
       return iterator{following, tail_};
     }
 
-    /**
-     * @brief Inserts a new element into the container directly before `pos`.
-     * @details The element is constructed in-place using placement-new, avoiding extra copy/move operations.
-     * @tparam Args Types of arguments to forward to the constructor of the element.
-     * @param pos Iterator before which the content will be inserted.
-     * @param args Arguments to forward to the constructor of the element.
-     * @return Iterator pointing to the emplaced element, or `end()` if the list is full or iterator is invalid.
-     */
+    /*!
+      Constructs a new element in-place before \p pos.
+
+      \return Iterator to the emplaced element, or `end()` if full or \p pos is invalid.
+    */
     template<typename... Args>
     iterator emplace(const_iterator pos, Args&&... args)
     {
@@ -543,173 +506,29 @@ namespace elib
       return iterator{new_node, tail_};
     }
 
-    /**
-     * @brief Appends a new element to the end of the container.
-     * @details The element is constructed in-place using placement-new at the back of the list.
-     * @tparam Args Types of arguments to forward to the constructor of the element.
-     * @param args Arguments to forward to the constructor of the element.
-     * @return `true` if the element was successfully emplaced, `false` if the list was full.
-     */
+    /*!
+      Constructs a new element in-place at the front of the list.
+
+      \return `true` if emplaced, `false` if the list is full.
+    */
     template<typename... Args>
     bool emplace_front(Args&&... args)
     {
       return emplace(cbegin(), std::forward<Args>(args)...) != end();
     }
 
-    /**
-     * @brief Prepends a new element to the beginning of the container.
-     * @details The element is constructed in-place using placement-new at the front of the list.
-     * @tparam Args Types of arguments to forward to the constructor of the element.
-     * @param args Arguments to forward to the constructor of the element.
-     * @return `true` if the element was successfully emplaced, `false` if the list was full.
-     */
+    /*!
+      Constructs a new element in-place at the back of the list.
+
+      \return `true` if emplaced, `false` if the list is full.
+    */
     template<typename... Args>
     bool emplace_back(Args&&... args)
     {
       return emplace(cend(), std::forward<Args>(args)...) != end();
     }
 
-    /**
-     * @brief Accesses the last element.
-     * @pre The list must not be empty.
-     * @return A reference to the last element.
-     */
-    reference back()
-    {
-      ELIB_ASSERT(tail_, "elib::list::back: list is empty");
-
-      return tail_->storage.value;
-    }
-
-    /**
-     * @brief Accesses the last element.
-     * @pre The list must not be empty.
-     * @return A const reference to the last element.
-     */
-    const_reference back() const
-    {
-      ELIB_ASSERT(tail_, "elib::list::back: list is empty");
-
-      return tail_->storage.value;
-    }
-
-    /**
-     * @brief Accesses the first element.
-     * @pre The list must not be empty.
-     * @return A reference to the first element.
-     */
-    reference front()
-    {
-      ELIB_ASSERT(tail_, "elib::list::front: list is empty");
-
-      return head_->storage.value;
-    }
-
-    /**
-     * @brief Accesses the first element.
-     * @pre The list must not be empty.
-     * @return A const reference to the first element.
-     */
-    const_reference front() const
-    {
-      ELIB_ASSERT(tail_, "elib::list::front: list is empty");
-
-      return head_->storage.value;
-    }
-
-    /**
-     * @brief Returns an iterator to the first element of the list.
-     * @return Iterator to the first element.
-     */
-    iterator begin()
-    {
-      return iterator{head_, tail_};
-    }
-
-    /**
-     * @brief Returns a const iterator to the first element of the list.
-     * @return Const iterator to the first element.
-     */
-    const_iterator begin() const
-    {
-      return const_iterator{head_, tail_};
-    }
-
-    /**
-     * @brief Returns a const iterator to the first element of the list.
-     * @return Const iterator to the first element.
-     */
-    const_iterator cbegin() const
-    {
-      return const_iterator{head_, tail_};
-    }
-
-    /**
-     * @brief Returns an iterator to the element following the last element of the list.
-     * @return Iterator to the element following the last element.
-     */
-    iterator end()
-    {
-      return iterator{nullptr, tail_};
-    }
-
-    /**
-     * @brief Returns a const iterator to the element following the last element of the list.
-     * @return Const iterator to the element following the last element.
-     */
-    const_iterator end() const
-    {
-      return const_iterator{nullptr, tail_};
-    }
-
-    /**
-     * @brief Returns a const iterator to the element following the last element of the list.
-     * @return Const iterator to the element following the last element.
-     */
-    const_iterator cend() const
-    {
-      return const_iterator{nullptr, tail_};
-    }
-
-    /**
-     * @brief Returns the number of elements in the list.
-     * @return The number of elements.
-     */
-    size_type size() const
-    {
-      return size_;
-    }
-
-    /**
-     * @brief Returns the maximum number of elements the list can hold.
-     * @return The capacity of the list.
-     */
-    static size_type max_size()
-    {
-      return Capacity;
-    }
-
-    /**
-     * @brief Checks if the list has no elements.
-     * @return `true` if the list is empty, `false` otherwise.
-     */
-    bool empty() const
-    {
-      return size_ == 0;
-    }
-
-    /**
-     * @brief Checks if the list has reached its maximum capacity.
-     * @return `true` if the list is full, `false` otherwise.
-     */
-    bool full() const
-    {
-      return size_ == Capacity;
-    }
-
-    /**
-     * @brief Erases all elements from the list.
-     */
+    //! Destroys all elements and returns all nodes to the internal pool.
     void clear()
     {
       node_type* node = head_;
@@ -726,5 +545,113 @@ namespace elib
       tail_ = nullptr;
       size_ = {};
     }
+    //! @}
+
+    //! \name Element Access
+    //! @{
+
+    /*!
+      Returns a reference to the last element.
+
+      \pre `!empty()` (checked via `ELIB_ASSERT`).
+    */
+    reference back()
+    {
+      ELIB_ASSERT(tail_, "elib::list::back: list is empty");
+
+      return tail_->storage.value;
+    }
+
+    //! \overload
+    const_reference back() const
+    {
+      ELIB_ASSERT(tail_, "elib::list::back: list is empty");
+
+      return tail_->storage.value;
+    }
+
+    /*!
+      Returns a reference to the first element.
+
+      \pre `!empty()` (checked via `ELIB_ASSERT`).
+    */
+    reference front()
+    {
+      ELIB_ASSERT(tail_, "elib::list::front: list is empty");
+
+      return head_->storage.value;
+    }
+
+    //! \overload
+    const_reference front() const
+    {
+      ELIB_ASSERT(tail_, "elib::list::front: list is empty");
+
+      return head_->storage.value;
+    }
+    //! @}
+
+    //! \name Iterators
+    //! @{
+
+    //! Returns an iterator to the beginning or end of the list.
+    iterator begin()
+    {
+      return iterator{head_, tail_};
+    }
+
+    const_iterator begin() const
+    {
+      return const_iterator{head_, tail_};
+    }
+
+    const_iterator cbegin() const
+    {
+      return const_iterator{head_, tail_};
+    }
+
+    iterator end()
+    {
+      return iterator{nullptr, tail_};
+    }
+
+    const_iterator end() const
+    {
+      return const_iterator{nullptr, tail_};
+    }
+
+    const_iterator cend() const
+    {
+      return const_iterator{nullptr, tail_};
+    }
+    //! @}
+
+    //! \name Capacity
+    //! @{
+
+    //! Returns the number of elements currently stored.
+    size_type size() const
+    {
+      return size_;
+    }
+
+    //! Returns the maximum number of elements the list can hold.
+    static size_type max_size()
+    {
+      return Capacity;
+    }
+
+    //! Returns `true` if the list contains no elements.
+    bool empty() const
+    {
+      return size_ == 0;
+    }
+
+    //! Returns `true` if `size() == Capacity`.
+    bool full() const
+    {
+      return size_ == Capacity;
+    }
+    //! @}
   };
 }

@@ -1,9 +1,11 @@
-/////////////////////////////////////////////////////////////
-//          Copyright Vadym Senkiv 2025.
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          https://www.boost.org/LICENSE_1_0.txt)
-/////////////////////////////////////////////////////////////
+// Copyright (c) 2024-2026 Vadym Senkiv
+// SPDX-License-Identifier: BSL-1.0
+
+/*!
+  \file circular_buffer.h
+  \ingroup elib_containers
+  Fixed-capacity ring buffer container for bare-metal environments.
+*/
 
 #pragma once
 
@@ -200,12 +202,14 @@ namespace elib
     };
   }
 
-  /**
-   * @brief A fixed-capacity circular buffer container.
-   *
-   * @tparam Value The type of elements stored in the buffer.
-   * @tparam Capacity The maximum number of elements the buffer can hold.
-   */
+  /*!
+    Fixed-capacity circular buffer backed by `std::array`.
+
+    Supports O(1) push/pop at both ends without heap allocation.
+
+    \tparam Value Element type stored in the buffer.
+    \tparam Capacity Maximum number of elements (must be > 0).
+  */
   template<typename Value, std::size_t Capacity>
   class circular_buffer
   {
@@ -214,6 +218,10 @@ namespace elib
     using storage = std::array<Value, Capacity>;
 
   public:
+    //! \name Member Types
+    //! @{
+
+    //! Standard container type alias.
     using iterator       = detail::circular_buffer_iterator<circular_buffer, detail::nonconst_traits<circular_buffer>>;
     using const_iterator = detail::circular_buffer_iterator<const circular_buffer, detail::const_traits<circular_buffer>>;
 
@@ -224,25 +232,18 @@ namespace elib
     using value_type      = typename storage::value_type;
     using difference_type = typename storage::difference_type;
     using size_type       = typename storage::size_type;
+    //! @}
 
-    /**
-     * @brief Default constructor. Initializes an empty buffer.
-     */
+    //! Constructs an empty circular buffer.
     constexpr circular_buffer() = default;
 
-    /**
-     * @brief Copy constructor.
-     */
+    //! Copy constructor.
     constexpr circular_buffer(const circular_buffer& other) noexcept = default;
 
-    /**
-     * @brief Copy assignment operator.
-     */
+    //! Copy assignment operator.
     constexpr circular_buffer& operator=(const circular_buffer& other) noexcept = default;
 
-    /**
-     * @brief Move constructor.
-     */
+    //! Move constructor (clears \p other).
     constexpr circular_buffer(circular_buffer&& other) noexcept
       : data_{std::move(other.data_)}
       , first_idx_{other.first_idx_}
@@ -251,9 +252,7 @@ namespace elib
       other.clear();
     }
 
-    /**
-     * @brief Move assignment operator.
-     */
+    //! Move assignment operator (clears \p other).
     constexpr circular_buffer& operator=(circular_buffer&& other) noexcept
     {
       if (this == &other)
@@ -267,9 +266,11 @@ namespace elib
       return *this;
     }
 
-    /**
-     * @brief Constructs the buffer with an initializer list.
-     */
+    /*!
+      Constructs the buffer from an initializer list.
+
+      \note If `il.size() > Capacity`, the buffer is left empty.
+    */
     constexpr circular_buffer(const std::initializer_list<value_type> il)
       : data_{}
       , first_idx_{0}
@@ -287,9 +288,11 @@ namespace elib
       size_ = il.size();
     }
 
-    /**
-     * @brief Constructs the buffer from a C-style array.
-     */
+    /*!
+      Constructs the buffer from a C-style array.
+
+      \tparam N Source array length; must satisfy `N <= Capacity`.
+    */
     template<typename T, std::size_t N>
     constexpr circular_buffer(const T (&array)[N])
       : data_{}
@@ -302,9 +305,12 @@ namespace elib
       size_ = N;
     }
 
-    /**
-     * @brief Constructs the buffer from a pointer and size.
-     */
+    /*!
+      Constructs the buffer by copying \p size elements from \p data.
+
+      \note If \p data is `nullptr`, \p size is `0`, or `\p size > Capacity`,
+            the buffer is left empty.
+    */
     constexpr circular_buffer(value_type* data, std::size_t size)
       : data_{}
       , first_idx_{0}
@@ -317,86 +323,55 @@ namespace elib
       size_ = size;
     }
 
-    /**
-     * @brief Returns an iterator to the beginning.
-     */
+    //! \name Iterators
+    //! @{
+
+    //! Returns an iterator to the beginning or end of the buffer.
     constexpr iterator begin() { return iterator(this, 0); }
-
-    /**
-     * @brief Returns an iterator to the end.
-     */
     constexpr iterator end() { return iterator(this, size_); }
-
-    /**
-     * @brief Returns a const iterator to the beginning.
-     */
     constexpr const_iterator begin() const { return const_iterator(this, 0); }
-
-    /**
-     * @brief Returns a const iterator to the end.
-     */
     constexpr const_iterator end() const { return const_iterator(this, size_); }
-
-    /**
-     * @brief Returns a const iterator to the beginning.
-     */
     constexpr const_iterator cbegin() const { return begin(); }
-
-    /**
-     * @brief Returns a const iterator to the end.
-     */
     constexpr const_iterator cend() const { return end(); }
+    //! @}
 
-    /**
-     * @brief Access the first element.
-     */
+    //! \name Element Access
+    //! @{
+
+    //! Accesses the first or last element in the buffer.
     constexpr reference front() { return data_[first_idx_]; }
-
-    /**
-     * @brief Access the first element (const).
-     */
     constexpr const_reference front() const { return data_[first_idx_]; }
-
-    /**
-     * @brief Access the last element.
-     */
     constexpr reference back()
     {
       return data_[size_ > 0 ? (first_idx_ + size_ - 1) % Capacity : first_idx_];
     }
-
-    /**
-     * @brief Access the last element (const).
-     */
     constexpr const_reference back() const
     {
       return data_[size_ > 0 ? (first_idx_ + size_ - 1) % Capacity : first_idx_];
     }
+    //! @}
 
-    /**
-     * @brief Returns the number of elements in the buffer.
-     */
+    //! \name Capacity
+    //! @{
+
+    //! Returns the number of elements currently stored.
     constexpr size_type size() const { return size_; }
-
-    /**
-     * @brief Returns the capacity of the buffer.
-     */
+    //! Returns the maximum number of elements the buffer can hold.
     constexpr size_type capacity() const { return Capacity; }
-
-    /**
-     * @brief Checks if the buffer is empty.
-     */
+    //! Returns `true` if the buffer contains no elements.
     constexpr bool empty() const { return size_ == 0; }
-
-    /**
-     * @brief Checks if the buffer is full.
-     */
+    //! Returns `true` if `size() == Capacity`.
     constexpr bool full() const { return size_ == Capacity; }
+    //! @}
 
-    /**
-     * @brief Adds an element to the end of the buffer.
-     * @return true if successful, false if buffer is full.
-     */
+    //! \name Modifiers
+    //! @{
+
+    /*!
+      Appends \p value to the back of the buffer.
+
+      \return `true` on success, `false` if the buffer is full.
+    */
     template<typename T>
     constexpr bool push_back(T&& value)
     {
@@ -410,10 +385,11 @@ namespace elib
       return true;
     }
 
-    /**
-     * @brief Removes the last element.
-     * @return true if successful, false if buffer is empty.
-     */
+    /*!
+      Removes the last element.
+
+      \return `true` on success, `false` if the buffer is empty.
+    */
     constexpr bool pop_back()
     {
       if (empty())
@@ -423,9 +399,7 @@ namespace elib
       return true;
     }
 
-    /**
-     * @brief Adds an element to the end, overwriting the oldest if full.
-     */
+    //! Appends \p value to the back, overwriting the oldest element if full.
     template<typename T>
     constexpr void push_over(T&& value)
     {
@@ -435,10 +409,11 @@ namespace elib
       push_back(std::forward<T>(value));
     }
 
-    /**
-     * @brief Adds an element to the front of the buffer.
-     * @return true if successful, false if buffer is full.
-     */
+    /*!
+      Prepends \p value to the front of the buffer.
+
+      \return `true` on success, `false` if the buffer is full.
+    */
     template<typename T>
     constexpr bool push_front(T&& value)
     {
@@ -452,10 +427,11 @@ namespace elib
       return true;
     }
 
-    /**
-     * @brief Removes the first element.
-     * @return true if successful, false if buffer is empty.
-     */
+    /*!
+      Removes the first element.
+
+      \return `true` on success, `false` if the buffer is empty.
+    */
     constexpr bool pop_front()
     {
       if (empty())
@@ -467,10 +443,11 @@ namespace elib
       return true;
     }
 
-    /**
-     * @brief Advances the buffer size and returns a pointer to the newly reserved slot.
-     * @return Pointer to the slot, or nullptr if the buffer is full.
-     */
+    /*!
+      Reserves a slot at the back and increments `size()`.
+
+      \return Pointer to the reserved slot, or `nullptr` if the buffer is full.
+    */
     constexpr value_type* push_slot_back()
     {
       if (full())
@@ -482,10 +459,11 @@ namespace elib
       return &data_[idx];
     }
 
-    /**
-     * @brief Advances the buffer size at the front and returns a pointer to the newly reserved slot.
-     * @return Pointer to the slot, or nullptr if the buffer is full.
-     */
+    /*!
+      Reserves a slot at the front and increments `size()`.
+
+      \return Pointer to the reserved slot, or `nullptr` if the buffer is full.
+    */
     constexpr value_type* push_slot_front()
     {
       if (full())
@@ -497,10 +475,11 @@ namespace elib
       return &data_[first_idx_];
     }
 
-    /**
-     * @brief Inserts an element at the specified position.
-     * @return Iterator pointing to the inserted value, or end() if the buffer is full.
-     */
+    /*!
+      Inserts \p value before \p pos.
+
+      \return Iterator to the inserted element, or `end()` if the buffer is full.
+    */
     template<typename T>
     constexpr iterator insert(const_iterator pos, T&& value)
     {
@@ -532,10 +511,11 @@ namespace elib
       }
     }
 
-    /**
-     * @brief Removes the element at the specified position.
-     * @return Iterator following the removed element.
-     */
+    /*!
+      Erases the element at \p pos.
+
+      \return Iterator following the removed element, or `end()` if \p pos equals `cend()`.
+    */
     constexpr iterator erase(const_iterator pos)
     {
       if (pos == cend())
@@ -559,14 +539,13 @@ namespace elib
       }
     }
 
-    /**
-     * @brief Clears the buffer.
-     */
+    //! Clears the buffer by resetting size and front index to zero.
     constexpr void clear()
     {
       size_      = 0;
       first_idx_ = 0;
     }
+    //! @}
 
   private:
     storage data_{};

@@ -1,9 +1,11 @@
-/////////////////////////////////////////////////////////////
-//          Copyright Vadym Senkiv 2025.
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          https://www.boost.org/LICENSE_1_0.txt)
-/////////////////////////////////////////////////////////////
+// Copyright (c) 2024-2026 Vadym Senkiv
+// SPDX-License-Identifier: BSL-1.0
+
+/*!
+  \file expected.h
+  \ingroup elib_vocabulary
+  Alias for `expected-lite` (switches to `std::expected` when available).
+*/
 
 #pragma once
 
@@ -11,12 +13,14 @@
 
 namespace elib
 {
-  // NOTE: expected-lite will switch to std::expected if it's available
+  //! Expected value or error wrapper (`nonstd::expected` / `std::expected`).
   template<class T, class E>
   using expected = nonstd::expected<T, E>;
 
+  //! Error wrapper type paired with `elib::expected`.
   template<typename E>
   using unexpected = nonstd::unexpected<E>;
 
+  //! Factory helper imported from `nonstd::make_unexpected`.
   using nonstd::make_unexpected;
 }

@@ -1,3 +1,6 @@
+// Copyright (c) 2024-2026 Vadym Senkiv
+// SPDX-License-Identifier: BSL-1.0
+
 #include <elib/time/timer.h>
 
 #include <array>

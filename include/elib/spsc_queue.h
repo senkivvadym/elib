@@ -1,9 +1,11 @@
-/////////////////////////////////////////////////////////////
-//          Copyright Vadym Senkiv 2026.
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          https://www.boost.org/LICENSE_1_0.txt)
-/////////////////////////////////////////////////////////////
+// Copyright (c) 2024-2026 Vadym Senkiv
+// SPDX-License-Identifier: BSL-1.0
+
+/*!
+  \file spsc_queue.h
+  \ingroup elib_containers
+  Fixed-capacity, lock-free single-producer single-consumer (SPSC) queue.
+*/
 
 #pragma once
 
@@ -17,15 +19,16 @@
 
 namespace elib
 {
-  /**
-   * @brief A fixed-capacity, lock-free single-producer single-consumer (SPSC) queue.
-   *
-   * Safe for concurrent access between exactly one producer context (e.g. ISR or thread)
-   * and one consumer context (e.g. main loop or another thread) without locks.
-   *
-   * @tparam T The type of elements stored in the queue.
-   * @tparam Capacity The maximum number of elements (must be a non-zero power of 2).
-   */
+  /*!
+    Fixed-capacity, lock-free single-producer single-consumer (SPSC) queue.
+
+    Safe for concurrent access between exactly one producer context (e.g., ISR
+    or thread) and one consumer context (e.g., main loop or another thread)
+    without locks or heap allocation.
+
+    \tparam T Element type stored in the queue.
+    \tparam Capacity Maximum number of elements (must be a non-zero power of 2).
+  */
   template<typename T, std::uint32_t Capacity>
   class spsc_queue
   {
@@ -72,6 +75,10 @@ namespace elib
     storage_type data_{};
 
   public:
+    //! \name Member Types
+    //! @{
+
+    //! Standard container type alias.
     using reference       = T&;
     using const_reference = const T&;
     using pointer         = T*;
@@ -79,15 +86,12 @@ namespace elib
     using value_type      = T;
     using difference_type = std::ptrdiff_t;
     using size_type       = std::uint32_t;
+    //! @}
 
-    /**
-     * @brief Default constructor. Initializes an empty queue without constructing elements.
-     */
+    //! Constructs an empty queue without default-constructing elements.
     constexpr spsc_queue() noexcept = default;
 
-    /**
-     * @brief Destructor. Destroys any remaining elements in the queue.
-     */
+    //! Destroys any remaining elements in the queue.
     ~spsc_queue()
     {
       if constexpr (!std::is_trivially_destructible_v<T>)
@@ -99,28 +103,34 @@ namespace elib
     spsc_queue(spsc_queue&&)                 = delete;
     spsc_queue& operator=(spsc_queue&&)      = delete;
 
-    /**
-     * @brief Copies an element into the back of the queue (producer only).
-     * @return true if successful, false if the queue is full.
-     */
+    //! \name Producer Operations
+    //! @{
+
+    /*!
+      Copies \p value into the back of the queue (producer only).
+
+      \return `true` on success, `false` if the queue is full.
+    */
     [[nodiscard]] bool push(const value_type& value)
     {
       return emplace(value);
     }
 
-    /**
-     * @brief Moves an element into the back of the queue (producer only).
-     * @return true if successful, false if the queue is full.
-     */
+    /*!
+      Moves \p value into the back of the queue (producer only).
+
+      \return `true` on success, `false` if the queue is full.
+    */
     [[nodiscard]] bool push(value_type&& value)
     {
       return emplace(std::move(value));
     }
 
-    /**
-     * @brief Constructs an element in-place at the back of the queue (producer only).
-     * @return true if successful, false if the queue is full.
-     */
+    /*!
+      Constructs an element in-place at the back of the queue (producer only).
+
+      \return `true` on success, `false` if the queue is full.
+    */
     template<typename... Args>
     [[nodiscard]] bool emplace(Args&&... args)
     {
@@ -136,11 +146,16 @@ namespace elib
 
       return true;
     }
+    //! @}
 
-    /**
-     * @brief Removes and destroys the front element (consumer only).
-     * @return true if successful, false if the queue is empty.
-     */
+    //! \name Consumer Operations
+    //! @{
+
+    /*!
+      Removes and destroys the front element (consumer only).
+
+      \return `true` on success, `false` if the queue is empty.
+    */
     bool pop()
     {
       auto r = read_idx_.load(std::memory_order_relaxed);
@@ -153,10 +168,11 @@ namespace elib
       return true;
     }
 
-    /**
-     * @brief Moves or copies the front element into @p out and removes it (consumer only).
-     * @return true if successful, false if the queue is empty (@p out is left untouched).
-     */
+    /*!
+      Moves or copies the front element into \p out and removes it (consumer only).
+
+      \return `true` on success, `false` if the queue is empty (\p out is left unchanged).
+    */
     [[nodiscard]] bool pop(value_type& out)
     {
       auto r = read_idx_.load(std::memory_order_relaxed);
@@ -178,9 +194,7 @@ namespace elib
       return true;
     }
 
-    /**
-     * @brief Returns a pointer to the front element, or nullptr if empty (consumer only).
-     */
+    //! Returns a pointer to the front element, or `nullptr` if empty (consumer only).
     [[nodiscard]] value_type* front() noexcept
     {
       const auto r = read_idx_.load(std::memory_order_relaxed);
@@ -191,9 +205,7 @@ namespace elib
       return data_[storage_idx(r)].get();
     }
 
-    /**
-     * @brief Returns a const pointer to the front element, or nullptr if empty (consumer only).
-     */
+    //! \overload
     [[nodiscard]] const value_type* front() const noexcept
     {
       const auto r = read_idx_.load(std::memory_order_relaxed);
@@ -204,9 +216,7 @@ namespace elib
       return data_[storage_idx(r)].get();
     }
 
-    /**
-     * @brief Discards all currently queued elements (consumer only).
-     */
+    //! Discards all currently queued elements (consumer only).
     void clear()
     {
       if constexpr (std::is_trivially_destructible_v<T>)
@@ -225,37 +235,34 @@ namespace elib
         }
       }
     }
+    //! @}
 
-    /**
-     * @brief Checks whether the queue is full (approximate snapshot; producer or consumer only).
-     */
+    //! \name Capacity (Approximate Snapshots)
+    //! @{
+
+    //! Checks whether the queue is full (producer or consumer only).
     [[nodiscard]] bool full() const noexcept
     {
       return size() == Capacity;
     }
 
-    /**
-     * @brief Checks whether the queue is empty (approximate snapshot; producer or consumer only).
-     */
+    //! Checks whether the queue is empty (producer or consumer only).
     [[nodiscard]] bool empty() const noexcept
     {
       return size() == 0;
     }
 
-    /**
-     * @brief Returns the number of elements in the queue (approximate snapshot; producer or consumer only).
-     */
+    //! Returns the approximate number of queued elements (producer or consumer only).
     [[nodiscard]] size_type size() const noexcept
     {
       return write_idx_.load(std::memory_order_relaxed) - read_idx_.load(std::memory_order_relaxed);
     }
 
-    /**
-     * @brief Returns the fixed capacity of the queue.
-     */
+    //! Returns the fixed capacity of the queue.
     [[nodiscard]] static constexpr size_type capacity() noexcept
     {
       return Capacity;
     }
+    //! @}
   };
 }

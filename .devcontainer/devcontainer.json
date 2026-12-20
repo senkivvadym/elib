@@ -1,6 +1,6 @@
 {
   "name": "ARM Devcontainer - ${localWorkspaceFolderBasename}",
-  "image": "ghcr.io/senkivvadym/arm-embedded-devcontainer:v2.0.0",
+  "image": "ghcr.io/senkivvadym/arm-embedded-devcontainer:v2.2",
   "remoteUser": "dev",
   "runArgs": [
     "--add-host=host.docker.internal:host-gateway",

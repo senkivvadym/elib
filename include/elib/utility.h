@@ -1,20 +1,27 @@
-/////////////////////////////////////////////////////////////
-//          Copyright Vadym Senkiv 2026.
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          https://www.boost.org/LICENSE_1_0.txt)
-/////////////////////////////////////////////////////////////
+// Copyright (c) 2024-2026 Vadym Senkiv
+// SPDX-License-Identifier: BSL-1.0
+
+/*!
+  \file utility.h
+  \ingroup elib_core
+  Small C++17 utility helpers.
+*/
 
 #pragma once
 
 namespace elib
 {
-  // helper for a vistior pattern
+  /*!
+    Aggregates multiple callables into a single overload set for `std::visit`.
+
+    \tparam Ts Callable types whose `operator()` overloads are inherited.
+  */
   template<class... Ts>
   struct overloaded : Ts... {
     using Ts::operator()...;
   };
 
+  //! CTAD deduction guide for `overloaded`.
   template<class... Ts>
   overloaded(Ts...) -> overloaded<Ts...>;
 }

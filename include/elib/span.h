@@ -1,9 +1,11 @@
-/////////////////////////////////////////////////////////////
-//          Copyright Vadym Senkiv 2024.
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          https://www.boost.org/LICENSE_1_0.txt)
-/////////////////////////////////////////////////////////////
+// Copyright (c) 2024-2026 Vadym Senkiv
+// SPDX-License-Identifier: BSL-1.0
+
+/*!
+  \file span.h
+  \ingroup elib_vocabulary
+  Alias for `span-lite` (switches to `std::span` when available).
+*/
 
 #pragma once
 
@@ -11,7 +13,7 @@
 
 namespace elib
 {
-  // NOTE: span-lite will switch to std::span if it's available
+  //! Non-owning view over a contiguous sequence (`nonstd::span` / `std::span`).
   template<class T, size_t Extent = nonstd::dynamic_extent>
   using span = nonstd::span<T, Extent>;
 }

@@ -1,17 +1,11 @@
-/////////////////////////////////////////////////////////////
-//          Copyright Vadym Senkiv 2024.
-// Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE_1_0.txt or copy at
-//          https://www.boost.org/LICENSE_1_0.txt)
-/////////////////////////////////////////////////////////////
+// Copyright (c) 2024-2026 Vadym Senkiv
+// SPDX-License-Identifier: BSL-1.0
 
-/**
- * @file array.h
- * @brief A static capacity vector-like container for bare-metal environments.
- *
- * Provides a dynamically sized array backed by fixed-size storage, preventing
- * heap allocations while offering standard container semantics.
- */
+/*!
+  \file array.h
+  \ingroup elib_containers
+  Fixed-capacity, variable-size contiguous container for bare-metal environments.
+*/
 
 #pragma once
 
@@ -23,11 +17,14 @@
 
 namespace elib
 {
-  /**
-   * @brief A contiguous container with a fixed capacity but variable size.
-   * @tparam Value The type of elements stored.
-   * @tparam Capacity The maximum number of elements the array can hold.
-   */
+  /*!
+    Contiguous container with fixed compile-time capacity and dynamic size.
+
+    Avoids heap allocation while exposing a standard-library-like interface.
+
+    \tparam Value Element type stored in the container.
+    \tparam Capacity Maximum number of elements (must be > 0).
+  */
   template<typename Value, std::size_t Capacity>
   class array
   {
@@ -36,6 +33,10 @@ namespace elib
     using storage = std::array<Value, Capacity>;
 
   public:
+    //! \name Member Types
+    //! @{
+
+    //! Standard container type alias.
     using iterator               = typename storage::iterator;
     using const_iterator         = typename storage::const_iterator;
     using reverse_iterator       = typename storage::reverse_iterator;
@@ -48,22 +49,23 @@ namespace elib
     using value_type      = typename storage::value_type;
     using difference_type = typename storage::difference_type;
     using size_type       = typename storage::size_type;
+    //! @}
 
-    /** @brief Default constructor. Creates an empty array. */
+    //! Constructs an empty array.
     constexpr array()
       : data_{}
       , size_{0}
     {
     }
 
-    /** @brief Copy constructor. */
+    //! Copy constructor.
     constexpr array(const array& other) noexcept
       : data_{other.data_}
       , size_{other.size_}
     {
     }
 
-    /** @brief Copy assignment operator. */
+    //! Copy assignment operator.
     constexpr array& operator=(const array& other) noexcept
     {
       if (this == &other)
@@ -75,7 +77,7 @@ namespace elib
       return *this;
     }
 
-    /** @brief Move constructor. */
+    //! Move constructor (leaves \p other empty).
     constexpr array(array&& other) noexcept
       : data_{std::move(other.data_)}
       , size_{other.size_}
@@ -83,7 +85,7 @@ namespace elib
       other.size_ = 0;
     }
 
-    /** @brief Move assignment operator. */
+    //! Move assignment operator (leaves \p other empty).
     constexpr array& operator=(array&& other) noexcept
     {
       if (this == &other)
@@ -96,10 +98,11 @@ namespace elib
       return *this;
     }
 
-    /**
-     * @brief Constructs an array from an initializer list.
-     * @note Elements exceeding capacity are silently ignored.
-     */
+    /*!
+      Constructs an array from an initializer list.
+
+      \note If `il.size() > Capacity`, the array is left empty.
+    */
     constexpr array(const std::initializer_list<value_type> il)
       : data_{}
       , size_{0}
@@ -117,10 +120,11 @@ namespace elib
       size_ = il.size();
     }
 
-    /**
-     * @brief Constructs an array from a C-style array.
-     * @pre The size of the C-array must not exceed Capacity.
-     */
+    /*!
+      Constructs an array from a C-style array.
+
+      \tparam N Source array length; must satisfy `N <= Capacity`.
+    */
     template<typename T, std::size_t N>
     constexpr array(const T (&array)[N])
       : data_{}
@@ -130,10 +134,11 @@ namespace elib
       std::copy(array, array + N, data_.begin());
     }
 
-    /**
-     * @brief Constructs an array from an iterator range.
-     * @note Copies at most Capacity elements.
-     */
+    /*!
+      Constructs an array from the range `[first, last)`.
+
+      \note Copies at most `Capacity` elements.
+    */
     template<typename InputIterator>
     constexpr array(InputIterator first, InputIterator last)
       : data_{}
@@ -146,7 +151,10 @@ namespace elib
       std::copy_n(first, size_, data_.begin());
     }
 
-    // --- Iterators ---
+    //! \name Iterators
+    //! @{
+
+    //! Returns an iterator to the beginning or end of the array.
     constexpr iterator begin() noexcept { return data_.begin(); }
     constexpr iterator end() noexcept { return data_.begin() + size_; }
     constexpr const_iterator begin() const noexcept { return data_.begin(); }
@@ -159,40 +167,44 @@ namespace elib
     constexpr const_reverse_iterator rend() const noexcept { return data_.rend(); }
     constexpr const_reverse_iterator crbegin() const noexcept { return const_reverse_iterator(end()); }
     constexpr const_reverse_iterator crend() const noexcept { return data_.crend(); }
+    //! @}
 
-    // --- Element Access ---
+    //! \name Element Access
+    //! @{
+
+    //! Accesses the first/last element or underlying contiguous storage.
     constexpr reference front() noexcept { return data_.front(); }
     constexpr const_reference front() const noexcept { return data_.front(); }
     constexpr reference back() noexcept { return *(end() - 1); }
     constexpr const_reference back() const noexcept { return *(end() - 1); }
     constexpr pointer data() noexcept { return data_.data(); }
     constexpr const_pointer data() const noexcept { return data_.data(); }
+    //! @}
 
-    // --- Capacity ---
+    //! \name Capacity
+    //! @{
 
-    /** @return The number of elements currently stored. */
+    //! Returns the number of elements currently stored.
     constexpr size_type size() const noexcept { return size_; }
-
-    /** @return The maximum number of elements the array can store. */
+    //! Returns the maximum number of elements the array can hold.
     constexpr size_type capacity() const noexcept { return Capacity; }
-
-    /** @return True if the array contains no elements. */
+    //! Returns `true` if the array contains no elements.
     constexpr bool empty() const noexcept { return size_ == 0; }
-
-    /** @return True if the array has reached its capacity. */
+    //! Returns `true` if `size() == Capacity`.
     constexpr bool full() const noexcept { return size_ == Capacity; }
+    //! @}
 
-    // --- Modifiers ---
+    //! \name Modifiers
+    //! @{
 
-    /**
-     * @brief Resizes the array to contain exactly count elements.
-     *
-     * If the current size is greater than count, the container is reduced to its first count elements.
-     * If the current size is less than count, additional zero-initialized elements are appended.
-     *
-     * @param count New size of the array.
-     * @return True if the resize was successful, false if count exceeds capacity.
-     */
+    /*!
+      Resizes the array to contain \p count elements.
+
+      Truncates if \p count < `size()`; zero-initializes new elements when expanding.
+
+      \param count New element count; must not exceed `Capacity`.
+      \return `true` on success, `false` if \p count exceeds `Capacity`.
+    */
     constexpr bool resize(size_type count) noexcept
     {
       if (count > Capacity)
@@ -208,13 +220,20 @@ namespace elib
       return true;
     }
 
-    /**
-     * @brief Inserts an element at the specified position.
-     * @return Iterator to the inserted element, or end() on failure.
-     */
+    /*!
+      Inserts an element at \p position.
+
+      \return Iterator to the inserted element, or `end()` if full or \p position is invalid.
+    */
     constexpr iterator insert(iterator position, Value&& value) { return insert_item(position, std::move(value)); }
+    //! \overload
     constexpr iterator insert(iterator position, const Value& value) { return insert_item(position, value); }
 
+    /*!
+      Inserts elements from `[first, last)` at \p pos.
+
+      \return Iterator to the first inserted element, or `end()` on invalid range/position or insufficient capacity.
+    */
     template<class Iterator>
     constexpr iterator insert(iterator pos, Iterator first, Iterator last)
     {
@@ -258,16 +277,18 @@ namespace elib
       return pos;
     }
 
+    //! \overload
     template<typename InitValue>
     constexpr iterator insert(iterator pos, std::initializer_list<InitValue> ilist)
     {
       return insert(pos, ilist.begin(), ilist.end());
     }
 
-    /**
-     * @brief Erases the element at the specified position.
-     * @return Iterator following the removed element.
-     */
+    /*!
+      Erases the element at \p position.
+
+      \return Iterator following the removed element, or `end()` if empty or \p position is invalid.
+    */
     constexpr iterator erase(const_iterator position)
     {
       if (!is_from_this(position) || empty())
@@ -292,10 +313,11 @@ namespace elib
       return mutable_pos;
     }
 
-    /**
-     * @brief Appends an element to the end of the array.
-     * @return True if inserted, false if the array is already full.
-     */
+    /*!
+      Appends \p value to the end of the array.
+
+      \return `true` if inserted, `false` if the array is full.
+    */
     template<typename T>
     constexpr bool push_back(T&& value)
     {
@@ -308,10 +330,11 @@ namespace elib
       return true;
     }
 
-    /**
-     * @brief Removes the last element from the array.
-     * @return True if removed, false if empty.
-     */
+    /*!
+      Removes the last element from the array.
+
+      \return `true` if removed, `false` if empty.
+    */
     constexpr bool pop_back() noexcept
     {
       if (empty())
@@ -321,23 +344,35 @@ namespace elib
       return true;
     }
 
-    /** @brief Clears all elements from the array. */
+    //! Removes all elements by resetting size to zero.
     constexpr void clear() noexcept { size_ = 0; }
+    //! @}
 
+    //! \name Indexed Access
+    //! @{
+
+    //! Returns a reference to the element at \p pos without bounds checking.
     constexpr reference operator[](size_type pos) noexcept { return data_[pos]; }
     constexpr const_reference operator[](size_type pos) const noexcept { return data_[pos]; }
 
+    /*!
+      Returns a reference to the element at \p pos.
+
+      \pre `pos < size()` (checked via `assert`).
+    */
     constexpr reference at(size_type pos)
     {
       assert(pos < size());
       return data_.at(pos);
     }
 
+    //! \overload
     constexpr const_reference at(size_type pos) const
     {
       assert(pos < size());
       return data_.at(pos);
     }
+    //! @}
 
   private:
     storage data_;

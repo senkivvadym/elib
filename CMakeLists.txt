@@ -33,6 +33,29 @@ if(PROJECT_IS_TOP_LEVEL)
     if(BUILD_TESTING)
         add_subdirectory(tests)
     endif()
+
+    option(ELIB_BUILD_DOCS "Build Doxygen API documentation" OFF)
+    if(ELIB_BUILD_DOCS)
+        find_package(Doxygen REQUIRED)
+        if(DOXYGEN_DOT_FOUND)
+            set(ELIB_DOXYGEN_HAVE_DOT "YES")
+        else()
+            set(ELIB_DOXYGEN_HAVE_DOT "NO")
+        endif()
+
+        configure_file(
+            "${CMAKE_CURRENT_SOURCE_DIR}/docs/Doxyfile.in"
+            "${CMAKE_CURRENT_BINARY_DIR}/Doxyfile"
+            @ONLY
+        )
+
+        add_custom_target(docs
+            COMMAND "${DOXYGEN_EXECUTABLE}" "${CMAKE_CURRENT_BINARY_DIR}/Doxyfile"
+            WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+            COMMENT "Generating Doxygen API documentation"
+            VERBATIM
+        )
+    endif()
 endif()
 
 

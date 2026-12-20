@@ -142,12 +142,23 @@ cmake --preset host_debug -DCMAKE_VERIFY_INTERFACE_HEADER_SETS=ON
 cmake --build --preset host_debug --target all_verify_interface_header_sets
 ```
 
+### Documentation
+
+API documentation uses Qt-style Doxygen comments (see [DOCUMENTATION.md](DOCUMENTATION.md)) and is built with `WARN_AS_ERROR = YES`:
+
+```bash
+cmake --preset host_debug -DELIB_BUILD_DOCS=ON
+cmake --build --preset host_debug --target docs
+```
+
+Output HTML is written to `build/<OS>/host_debug/docs/html/index.html`.
+
 ## Development Environment
 
 - **VS Code + `clangd`**: `.vscode/settings.json` disables the Microsoft IntelliSense engine, exports `compile_commands.json` to `.build-meta/compile_commands.json`, enables format-on-save with `clangd`, and passes `--query-driver` for both Arm GNU (`arm-none-eabi-g*`) and host (`gcc*` / `g++*`) toolchains. `.vscode/extensions.json` lists the recommended extensions.
 - **Standalone header support**: `.clangd` strips GCC-only flags (`-fstack-usage`, `--specs=*`, `-Wduplicated-branches`, `-Wduplicated-cond`, `-Wlogical-op`) and adds `-x c++ -I../../../include` for first-party headers.
 - **Formatting & linting**: `.clang-format` and `.clang-tidy` enforce the project's formatting rules and STL-style naming conventions documented in [NAMING.md](NAMING.md), while excluding `include/elib/external/`, `build/`, and `_deps/`.
-- **DevContainer**: `.devcontainer/devcontainer.json` uses `ghcr.io/senkivvadym/arm-embedded-devcontainer:v2.0.0` with persistent volumes for Linux build artifacts, `.build-meta`, `.cache`, `clangd` index, and `ccache` (default preset: `host_debug`).
+- **DevContainer**: `.devcontainer/devcontainer.json` uses `ghcr.io/senkivvadym/arm-embedded-devcontainer:v2.2` with persistent volumes for Linux build artifacts, `.build-meta`, `.cache`, `clangd` index, and `ccache` (default preset: `host_debug`).
 - **Local overrides**: Place machine-specific presets in `CMakeUserPresets.json` (already listed in `.gitignore`).
 
 ## Continuous Integration
@@ -156,6 +167,7 @@ cmake --build --preset host_debug --target all_verify_interface_header_sets
 
 - **Host matrix**: Ubuntu GCC Debug (with `BUILDSYS_SANITIZER=MaxSan`), Ubuntu GCC Release (also packages the source archive via CPack), Windows MSVC Debug, and Windows MSVC Release. Each leg builds, runs `all_verify_interface_header_sets`, and executes all Catch2 tests via `ctest`; non-sanitized legs also install the library and build/run a downstream `find_package(elib REQUIRED)` smoke test.
 - **ARM matrix**: Cross-compiles `arm_gcc_debug` and `arm_gcc_release` inside the ARM devcontainer image and runs `all_verify_interface_header_sets`.
+- **Docs job**: Builds Doxygen HTML documentation inside the ARM devcontainer image with `WARN_AS_ERROR = YES`.
 
 ## License & Third-Party Dependencies
 
