@@ -17,10 +17,10 @@ namespace elib::time
   class timer
   {
   public:
-    using clock = system_clock;
+    using clock         = system_clock;
     using interval_type = system_clock::duration;
-    using id_type = std::uint32_t;
-    using on_timeout = std::function<void()>;
+    using id_type       = std::uint32_t;
+    using on_timeout    = std::function<void()>;
 
     static timer register_timer(interval_type interval, on_timeout callback);
     static bool single_shot(interval_type interval, on_timeout callback);
@@ -30,11 +30,11 @@ namespace elib::time
     timer();
     ~timer();
 
-    timer(const timer &) = delete;
-    timer &operator=(const timer &) = delete;
+    timer(const timer&)            = delete;
+    timer& operator=(const timer&) = delete;
 
-    timer(timer &&other);
-    timer &operator=(timer &&other);
+    timer(timer&& other) noexcept;
+    timer& operator=(timer&& other) noexcept;
 
     void set_interval(interval_type interval);
     interval_type interval() const;

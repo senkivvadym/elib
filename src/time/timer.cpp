@@ -22,15 +22,15 @@ namespace elib::time
     timer::on_timeout callback;
   };
 
-  std::array<timer_handle, config::max_timer_num> &timer_handles()
+  std::array<timer_handle, config::max_timer_num>& timer_handles()
   {
     static std::array<timer_handle, config::max_timer_num> handles{};
     return handles;
   }
 
-  timer_handle &get_handle(std::size_t index)
+  timer_handle& get_handle(std::size_t index)
   {
-    auto &timers = timer_handles();
+    auto& timers = timer_handles();
     static timer_handle invalid{};
 
     ELIB_ASSERT_DEBUG(index < timers.size(), "elib::time::timer: timer ID out of bounds!");
@@ -49,16 +49,16 @@ namespace elib::time
     // NOTE: make sure timer::id_type type can represent entire timers range
     static_assert(config::max_timer_num <= std::numeric_limits<timer::id_type>::max());
 
-    auto &timers = timer_handles();
+    auto& timers = timer_handles();
     for (std::size_t index{0}; index < timers.size(); index++)
     {
-      timer_handle &timer = timers[index];
+      timer_handle& timer = timers[index];
       if (!timer.registered)
       {
-        timer.callback = std::move(callback);
-        timer.interval = interval;
+        timer.callback    = std::move(callback);
+        timer.interval    = interval;
         timer.single_shot = single_shot;
-        timer.registered = true;
+        timer.registered  = true;
 
         return static_cast<timer::id_type>(index);
       }
@@ -79,7 +79,7 @@ namespace elib::time
   bool timer::single_shot(interval_type interval, on_timeout callback)
   {
     const timer::id_type tid = register_timer_impl(interval, std::move(callback), true);
-    const bool success = tid != empty_timer_id;
+    const bool success       = tid != empty_timer_id;
 
     if (success)
     {
@@ -92,12 +92,12 @@ namespace elib::time
   void timer::process_timers()
   {
     static std::size_t curr_index = 0;
-    auto &timers = timer_handles();
-    const std::size_t init_index = curr_index;
+    auto& timers                  = timer_handles();
+    const std::size_t init_index  = curr_index;
 
     do
     {
-      timer_handle &curr_timer = timers[curr_index];
+      timer_handle& curr_timer = timers[curr_index];
 
       // advance current index
       if (++curr_index >= timers.size())
@@ -105,10 +105,7 @@ namespace elib::time
         curr_index = 0;
       }
 
-      if (curr_timer.registered &&
-          curr_timer.callback &&
-          curr_timer.active &&
-          curr_timer.elapsed.elapsed(curr_timer.interval))
+      if (curr_timer.registered && curr_timer.callback && curr_timer.active && curr_timer.elapsed.elapsed(curr_timer.interval))
       {
         curr_timer.callback();
         curr_timer.elapsed.reset();
@@ -116,7 +113,7 @@ namespace elib::time
         if (curr_timer.single_shot)
         {
           curr_timer.registered = false;
-          curr_timer.active = false;
+          curr_timer.active     = false;
         }
         return;
       }
@@ -125,15 +122,14 @@ namespace elib::time
 
   void timer::unregister_timers()
   {
-    auto &timers = timer_handles();
+    auto& timers = timer_handles();
     for (timer_handle& timer : timers)
       timer = timer_handle{};
   }
 
-
   void unregister_timer(timer::id_type id)
   {
-    auto &timers = timer_handles();
+    auto& timers = timer_handles();
     if (id >= timers.size())
       return;
 
@@ -143,13 +139,11 @@ namespace elib::time
   timer::timer()
     : id_{empty_timer_id}
   {
-
   }
 
   timer::timer(id_type id)
     : id_{id}
   {
-
   }
 
   timer::~timer()
@@ -157,12 +151,12 @@ namespace elib::time
     unregister();
   }
 
-  timer::timer(timer &&other)
-      : id_{std::exchange(other.id_, empty_timer_id)}
+  timer::timer(timer&& other) noexcept
+    : id_{std::exchange(other.id_, empty_timer_id)}
   {
   }
 
-  timer &timer::operator=(timer &&other)
+  timer& timer::operator=(timer&& other) noexcept
   {
     if (this != &other)
     {
@@ -196,8 +190,8 @@ namespace elib::time
 
   void timer::start()
   {
-    timer_handle &thandle = get_handle(id_);
-    thandle.active = true;
+    timer_handle& thandle = get_handle(id_);
+    thandle.active        = true;
     thandle.elapsed.start();
   }
 

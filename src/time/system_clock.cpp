@@ -1,32 +1,36 @@
 #include <elib/time/system_clock.h>
+#include <atomic>
 
 namespace elib::time
 {
-  static volatile system_clock::rep sys_clock_tick = 0;
+  static std::atomic<system_clock::rep> sys_clock_tick{0};
+  static_assert(std::atomic<system_clock::rep>::is_always_lock_free || sizeof(system_clock::rep) <= sizeof(std::uintptr_t),
+                "system_clock::rep must be lock-free or fit in a machine word");
 
-  void system_clock::increment()
+  void system_clock::increment() noexcept
   {
-    sys_clock_tick = sys_clock_tick + 1;
+    const auto next = static_cast<rep>(sys_clock_tick.load(std::memory_order_relaxed) + 1u);
+    sys_clock_tick.store(next, std::memory_order_relaxed);
   }
 
-  void system_clock::set(rep reps)
+  void system_clock::set(rep reps) noexcept
   {
-    sys_clock_tick = reps;
+    sys_clock_tick.store(reps, std::memory_order_relaxed);
   }
 
-  void system_clock::reset()
+  void system_clock::reset() noexcept
   {
-    sys_clock_tick = 0;
+    set(0);
   }
 
   system_clock::rep system_clock::ticks() noexcept
   {
-    return sys_clock_tick;
+    return sys_clock_tick.load(std::memory_order_relaxed);
   }
 
   system_clock::time_point system_clock::now() noexcept
   {
-    return time_point{duration{sys_clock_tick}};
+    return time_point{duration{ticks()}};
   }
 
   system_clock::duration_from system_clock::duration_from_now(duration interval)
