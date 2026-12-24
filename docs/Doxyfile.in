@@ -8,7 +8,7 @@ OUTPUT_DIRECTORY       = @CMAKE_CURRENT_BINARY_DIR@/docs
 INPUT                  = @PROJECT_SOURCE_DIR@/README.md \
                          @PROJECT_SOURCE_DIR@/DOCUMENTATION.md \
                          @PROJECT_SOURCE_DIR@/NAMING.md \
-                         @PROJECT_SOURCE_DIR@/DEPENDECIES.md \
+                         @PROJECT_SOURCE_DIR@/DEPENDENCIES.md \
                          @PROJECT_SOURCE_DIR@/docs/modules.dox \
                          @PROJECT_SOURCE_DIR@/include/elib
 RECURSIVE              = YES

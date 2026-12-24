@@ -11,7 +11,7 @@
 - **Cooperative scheduler & events**: `elib::kernel`, `elib::task`, `elib::generic_task`, `elib::event_loop`
 - **Time management (`elib::time`)**: `core_clock`, `system_clock`, `timer`, `elapsed_timer`, `deadline_timer`
 - **Binary serialization (`elib::data`)**: `output_stream`, `input_stream`, `stream_ext`
-- **Utilities & vocabulary types**: `elib::aligned_storage`, `elib::scope_exit`, `elib::callback`, `elib::expected`, `elib::optional`, `elib::span`, `elib::function_ref`, `elib::inplace_function`, `ELIB_ASSERT` / `ELIB_PANIC`
+- **Utilities & vocabulary types**: `elib::aligned_storage`, `elib::scope_exit`, `elib::callback`, `elib::error`, `elib::error_code`, `elib::error_code_ext`, `elib::expected`, `elib::optional`, `elib::span`, `elib::function_ref`, `elib::inplace_function`, `ELIB_ASSERT` / `ELIB_PANIC`
 
 ## Repository Layout
 
@@ -21,7 +21,6 @@
 - `cmake/` — ARM toolchain file (`gcc_arm_none_eabi.cmake`) and CMake package config template (`elibConfig.cmake.in`)
 - `.vscode/` — VS Code + `clangd` settings and recommended extensions
 - `.devcontainer/` — Docker-based ARM + host development container
-- `vs/`, `qt/` — legacy Visual Studio / Qt Creator project files
 
 ## Requirements
 
@@ -180,7 +179,7 @@ Output HTML is written to `build/<OS>/host_debug/docs/html/index.html`.
 
 `elib` is distributed under the Boost Software License 1.0 (see [LICENSE](LICENSE)).
 
-Vendored header-only dependencies under `include/elib/external/` (see also [DEPENDECIES.md](DEPENDECIES.md)):
+Vendored header-only dependencies under `include/elib/external/` (see also [DEPENDENCIES.md](DEPENDENCIES.md)):
 
 - **expected-lite** — Martin Moene (Boost Software License 1.0)
 - **optional-lite** — Martin Moene (Boost Software License 1.0)

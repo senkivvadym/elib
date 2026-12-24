@@ -7,6 +7,8 @@
   Alias for SG14 `stdext::inplace_function`.
 */
 
+#pragma once
+
 #include <elib/external/SG14/inplace_function.h>
 
 namespace elib

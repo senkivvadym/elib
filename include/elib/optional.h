@@ -7,6 +7,8 @@
   Alias for `optional-lite` (switches to `std::optional` when available).
 */
 
+#pragma once
+
 #include <elib/external/optional-lite/optional.hpp>
 
 namespace elib

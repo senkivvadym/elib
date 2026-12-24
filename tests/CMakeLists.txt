@@ -3,15 +3,16 @@ include(FetchContent)
 FetchContent_Declare(
   Catch2
   GIT_REPOSITORY https://github.com/catchorg/Catch2.git
-  GIT_TAG        v3.12.0
+  GIT_TAG        v3.16.1
 )
 
 FetchContent_MakeAvailable(Catch2)
+target_compile_features(Catch2 PUBLIC cxx_std_17)
 
 FetchContent_Declare(
   trompeloeil
   GIT_REPOSITORY https://github.com/rollbear/trompeloeil.git
-  GIT_TAG        v49
+  GIT_TAG        v50
 )
 
 FetchContent_MakeAvailable(trompeloeil)
@@ -34,6 +35,7 @@ add_executable(elib.test.unit
   kernel.cpp
   list.cpp
   spsc_queue.cpp
+  error.cpp
 )
 add_executable(elib::test::unit ALIAS elib.test.unit)
 

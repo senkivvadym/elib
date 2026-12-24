@@ -66,7 +66,7 @@ All public headers belong to one of six Doxygen groups defined in [docs/modules.
 | `elib_scheduler` | Cooperative Scheduler & Events | `kernel.h`, `task.h`, `event_loop.h` |
 | `elib_time` | Time Management | `time/core_clock.h`, `time/system_clock.h`, `time/timer.h`, `time/elapsed_timer.h`, `time/deadline_timer.h` |
 | `elib_data` | Binary Serialization | `stream.h`, `data/stream_ext.h` |
-| `elib_core` | Configuration, Assertions & Utilities | `config.h`, `assert.h`, `algorithm.h`, `callback.h`, `memory.h`, `scope.h`, `utility.h` |
+| `elib_core` | Configuration, Assertions & Utilities | `config.h`, `assert.h`, `algorithm.h`, `callback.h`, `error.h`, `memory.h`, `scope.h`, `utility.h` |
 | `elib_vocabulary` | Vocabulary Type Aliases | `expected.h`, `optional.h`, `span.h`, `function_ref.h`, `inplace_function.h` |
 
 ## Building Documentation Locally

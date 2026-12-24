@@ -7,6 +7,8 @@
   Alias for `tl::function_ref`.
 */
 
+#pragma once
+
 #include <elib/external/tl/function_ref.hpp>
 
 namespace elib

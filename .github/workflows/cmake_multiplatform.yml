@@ -82,53 +82,15 @@ jobs:
         run: |
           set -euo pipefail
           INSTALL_DIR="${RUNNER_TEMP}/elib-install"
-          CONSUMER_SRC="${RUNNER_TEMP}/elib-consumer"
           CONSUMER_BUILD="${RUNNER_TEMP}/elib-consumer-build"
 
           cmake --install build/default --config "${{ matrix.build_type }}" --prefix "${INSTALL_DIR}"
 
-          mkdir -p "${CONSUMER_SRC}"
-          cat <<'EOF' > "${CONSUMER_SRC}/CMakeLists.txt"
-          cmake_minimum_required(VERSION 3.25)
-          project(elib_consumer LANGUAGES CXX)
-          enable_testing()
-          find_package(elib REQUIRED)
-          add_executable(consumer main.cpp)
-          target_compile_definitions(consumer PRIVATE ELIB_USER_ERROR_HANDLER)
-          target_link_libraries(consumer PRIVATE elib::elib)
-          add_test(NAME consumer_smoke COMMAND consumer)
-          EOF
-
-          cat <<'EOF' > "${CONSUMER_SRC}/main.cpp"
-          #include <elib/circular_buffer.h>
-          #include <elib/kernel.h>
-          #include <elib/spsc_queue.h>
-
-          namespace elib
-          {
-            void on_error(const char*, int, const char*) {}
-          }
-
-          int main()
-          {
-            elib::circular_buffer<int, 4> buf;
-            buf.push_back(42);
-            elib::spsc_queue<int, 4> queue;
-            if (!queue.push(7))
-              return 1;
-            int popped = 0;
-            if (!queue.pop(popped) || popped != 7)
-              return 1;
-            elib::kernel::process_all();
-            return (buf.size() == 1 && buf.front() == 42) ? 0 : 1;
-          }
-          EOF
-
-          cmake -S "${CONSUMER_SRC}" -B "${CONSUMER_BUILD}" \
+          cmake -S tests/consumer -B "${CONSUMER_BUILD}" \
             -DCMAKE_PREFIX_PATH="${INSTALL_DIR}" \
             -DCMAKE_CXX_COMPILER="${{ matrix.compiler }}" \
             -DCMAKE_BUILD_TYPE="${{ matrix.build_type }}"
-          cmake --build "${CONSUMER_BUILD}" --config "${{ matrix.build_type }}"
+          cmake --build "${CONSUMER_BUILD}" --config "${{ matrix.build_type }}" --parallel
           ctest --test-dir "${CONSUMER_BUILD}" --build-config "${{ matrix.build_type }}" --output-on-failure --no-tests=error
 
       - name: Package Source

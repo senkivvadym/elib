@@ -17,7 +17,11 @@ target_sources(
             ${ELIB_IMPL_INCLUDE_DIR}/array.h
             ${ELIB_IMPL_INCLUDE_DIR}/callback.h
             ${ELIB_IMPL_INCLUDE_DIR}/circular_buffer.h
+            ${ELIB_IMPL_INCLUDE_DIR}/error.h
             ${ELIB_IMPL_INCLUDE_DIR}/expected.h
+            ${ELIB_IMPL_INCLUDE_DIR}/function_ref.h
+            ${ELIB_IMPL_INCLUDE_DIR}/inplace_function.h
+            ${ELIB_IMPL_INCLUDE_DIR}/optional.h
             ${ELIB_IMPL_INCLUDE_DIR}/span.h
             ${ELIB_IMPL_INCLUDE_DIR}/memory.h
             ${ELIB_IMPL_INCLUDE_DIR}/config.h
@@ -25,6 +29,8 @@ target_sources(
             ${ELIB_IMPL_INCLUDE_DIR}/data/stream_ext.h
             ${ELIB_IMPL_INCLUDE_DIR}/utility.h
             ${ELIB_IMPL_INCLUDE_DIR}/time/core_clock.h
+            ${ELIB_IMPL_INCLUDE_DIR}/time/deadline_timer.h
+            ${ELIB_IMPL_INCLUDE_DIR}/time/elapsed_timer.h
             ${ELIB_IMPL_INCLUDE_DIR}/time/system_clock.h
             ${ELIB_IMPL_INCLUDE_DIR}/time/timer.h
             ${ELIB_IMPL_INCLUDE_DIR}/scope.h
@@ -34,6 +40,7 @@ target_sources(
             ${ELIB_IMPL_INCLUDE_DIR}/task.h
             ${ELIB_IMPL_INCLUDE_DIR}/list.h
             ${ELIB_IMPL_INCLUDE_DIR}/spsc_queue.h
+            ${ELIB_IMPL_INCLUDE_DIR}/error.h
 )
 
 target_compile_features(elib PUBLIC cxx_std_17 c_std_17)
@@ -70,6 +77,12 @@ install(
     EXPORT elib-targets
     FILE_SET HEADERS
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+)
+
+# Install vendored third-party headers (and bundled licenses) referenced by public wrapper headers
+install(
+    DIRECTORY ${ELIB_IMPL_INCLUDE_DIR}/external
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/elib
 )
 
 install(
