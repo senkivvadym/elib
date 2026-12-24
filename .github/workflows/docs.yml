@@ -1,0 +1,71 @@
+name: Docs
+
+on:
+  push:
+    branches: [ "master" ]
+    paths:
+      - "include/elib/**"
+      - "docs/**"
+      - "CMakeLists.txt"
+      - "CMakePresets.json"
+      - "*.md"
+      - ".github/workflows/docs.yml"
+  pull_request:
+    branches: [ "master" ]
+    paths:
+      - "include/elib/**"
+      - "docs/**"
+      - "CMakeLists.txt"
+      - "CMakePresets.json"
+      - "*.md"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  build:
+    name: Build Doxygen Docs
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/senkivvadym/arm-embedded-devcontainer:v2.2
+    concurrency:
+      group: docs-build-${{ github.ref }}
+      cancel-in-progress: true
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Configure CMake
+        run: cmake --preset default -DELIB_BUILD_DOCS=ON -DBUILD_TESTING=OFF
+
+      - name: Build Documentation
+        run: cmake --build build/default --target docs
+
+      - name: Upload Pages Artifact
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/default/docs/html
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
