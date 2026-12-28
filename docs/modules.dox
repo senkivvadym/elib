@@ -4,8 +4,8 @@
 */
 
 /*!
-  \defgroup elib_scheduler Cooperative Scheduler & Events
-  Round-robin cooperative kernel, task abstractions, and fixed-capacity SPSC event loops.
+  \defgroup elib_scheduler Cooperative Tasks & Events
+  Static zero-overhead task pools and fixed-capacity SPSC event loops.
 */
 
 /*!
@@ -31,15 +31,6 @@
 //! Top-level namespace for `elib`.
 namespace elib
 {
-  //! Cooperative round-robin task scheduler.
-  namespace kernel
-  {
-    //! Compile-time configuration defaults for `elib::kernel`.
-    namespace config
-    {
-    }
-  }
-
   //! Event loop namespace.
   namespace event
   {

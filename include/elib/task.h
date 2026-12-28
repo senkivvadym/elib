@@ -4,102 +4,81 @@
 /*!
   \file task.h
   \ingroup elib_scheduler
-  RAII, manual, and adapter task wrappers for `elib::kernel`.
+  Static, zero-overhead task pool for cooperative bare-metal scheduling.
 */
 
 #pragma once
 
-#include <elib/kernel.h>
-#include <elib/assert.h>
+#include <cstddef>
+#include <tuple>
+#include <utility>
 
 namespace elib
 {
   /*!
-    RAII task that registers with `elib::kernel` on construction and unregisters on destruction.
+    Fixed-set heterogeneous task pool backed by a `std::tuple`.
 
-    \note Triggers `ELIB_ASSERT` if the kernel task registry is full.
+    Supports both round-robin (`process_next()`) and full-pass (`process_all()`)
+    execution without virtual dispatch, heap allocation, or global state.
+
+    Using the C++17 deduction guide:
+    - Lvalue callables are stored as non-owning references (`T&` / `const T&`).
+      Referenced objects must outlive the pool.
+    - Rvalue callables (e.g., inline lambdas) are moved into the tuple by value.
+
+    Copy and move assignment are deleted so reference elements are never
+    accidentally assigned through.
+
+    \tparam Task Callable types stored in the pool (at least one required).
   */
-  class task : public kernel::task_base
+  template<typename... Task>
+  class static_task_pool
   {
-  public:
-    //! Constructs and registers the task with the kernel.
-    task();
-    //! Unregisters the task from the kernel.
-    virtual ~task() override;
+    using Tasks = std::tuple<Task...>;
+    static_assert(sizeof...(Task) > 0, "elib::static_task_pool: must contain at least one task!");
 
-    task(const task&) = delete;
-    task& operator=(const task&) = delete;
-
-    //! Updates the kernel registry slot to point to this moved instance.
-    task(task&& other);
-    //! Unregisters the current slot and transfers registration from \p other.
-    task& operator=(task&& other);
-  };
-
-  /*!
-    Task with explicit registration lifecycle managed via `start()` and `stop()`.
-
-    Useful for transient tasks or tasks that should remain inactive at startup.
-  */
-  class manual_task : public kernel::task_base
-  {
-  public:
-    manual_task() = default;
-    //! Unregisters the task from the kernel if active.
-    virtual ~manual_task() override;
-
-    manual_task(const manual_task&)            = delete;
-    manual_task& operator=(const manual_task&) = delete;
-
-    //! Updates the kernel registry slot to point to this moved instance.
-    manual_task(manual_task&& other);
-    //! Unregisters the current slot and transfers registration from \p other.
-    manual_task& operator=(manual_task&& other);
-
-    /*!
-      Registers the task with the kernel.
-
-      \return `true` on success, `false` if the registry is full.
-    */
-    bool start();
-
-    //! Unregisters the task from the kernel.
-    void stop();
-  };
-
-  /*!
-    Adapter wrapping any object exposing `void process()` as an `elib::manual_task`.
-
-    \tparam Handler Type providing a `void process()` member function.
-  */
-  template<typename Handler>
-  class generic_task : public manual_task
-  {
-  public:
-    /*!
-      Constructs the adapter for \p handler.
-
-      \param handler Object to invoke from `run()`; must outlive this task.
-      \param autoStart If `true`, calls `start()` immediately and triggers `ELIB_ASSERT` if full.
-    */
-    generic_task(Handler& handler, bool autoStart = true)
-      : handler_{handler}
+    template<std::size_t... Is>
+    void invoke_at(std::size_t i, std::index_sequence<Is...>)
     {
-      if (autoStart)
-      {
-        [[maybe_unused]] const bool result = start();
-
-        ELIB_ASSERT(result, "elib::GenericTask: unable to start task! Try to increase maximum number of active tasks.");
-      }
+      ((i == Is ? (static_cast<void>(std::get<Is>(tasks_)()), true) : false) || ...);
     }
 
-    //! Invokes `handler.process()`.
-    virtual void run() override
+  public:
+    //! Constructs the pool from lvalue references and/or rvalue callables.
+    explicit static_task_pool(Task&&... tasks)
+      : tasks_{std::forward<Task>(tasks)...}
     {
-      handler_.process();
+    }
+
+    static_task_pool& operator=(const static_task_pool&) = delete;
+    static_task_pool& operator=(static_task_pool&&)      = delete;
+
+    //! Returns the fixed number of tasks in the pool.
+    [[nodiscard]] static constexpr std::size_t capacity() noexcept
+    {
+      return std::tuple_size_v<Tasks>;
+    }
+
+    //! Invokes the next task in round-robin order and advances the cursor.
+    void process_next()
+    {
+      invoke_at(idx_, std::index_sequence_for<Task...>{});
+      if (++idx_ == sizeof...(Task))
+        idx_ = 0;
+    }
+
+    //! Invokes every task once in construction order without changing the round-robin cursor.
+    void process_all()
+    {
+      std::apply([](auto&&... tasks) { (static_cast<void>(tasks()), ...); }, tasks_);
     }
 
   private:
-    Handler& handler_;
+    std::size_t idx_ = 0;
+    Tasks tasks_;
   };
+
+  //! Deduces lvalues as non-owning references (`T&` / `const T&`) and rvalues by value (`T`).
+  template<typename... Task>
+  static_task_pool(Task&&...) -> static_task_pool<Task...>;
 }
