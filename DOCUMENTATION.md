@@ -74,8 +74,7 @@ All public headers belong to one of six Doxygen groups defined in [docs/modules.
 Requires Doxygen (Graphviz `dot` is optional). Doxygen runs with `WARN_AS_ERROR = YES`.
 
 ```bash
-cmake --preset host_debug -DELIB_BUILD_DOCS=ON
-cmake --build --preset host_debug --target docs
+cmake --workflow --preset docs
 ```
 
-The generated HTML output is written to `build/<OS>/host_debug/docs/html/index.html`.
+The generated HTML output is written to `build/<OS>/docs/docs/html/index.html`.

@@ -114,6 +114,7 @@ Key integration hooks:
 | `host_release` | Host C++17 Release (Ninja) | `ON` |
 | `arm_gcc_debug` | ARM Cortex-M Debug (`cmake/gcc_arm_none_eabi.cmake`) | `OFF` |
 | `arm_gcc_release` | ARM Cortex-M Release (`cmake/gcc_arm_none_eabi.cmake`) | `OFF` |
+| `docs` | Doxygen API documentation (Ninja) | `OFF` |
 | `default` | Host auto-detect preset (multi-config, used by CI) | default (`ON`) |
 
 Workflow presets:
@@ -124,6 +125,9 @@ cmake --workflow --preset host-ci
 
 # ARM cross-compile configure and build (no exceptions/RTTI)
 cmake --workflow --preset arm-ci
+
+# Build Doxygen API documentation (WARN_AS_ERROR = YES)
+cmake --workflow --preset docs
 
 # Host default release build + CPack source archive
 cmake --workflow --preset default-release-package
@@ -149,11 +153,10 @@ Published API documentation is available at [senkivvadym.github.io/elib](https:/
 API documentation uses Qt-style Doxygen comments (see [DOCUMENTATION.md](DOCUMENTATION.md)) and is built with `WARN_AS_ERROR = YES`:
 
 ```bash
-cmake --preset host_debug -DELIB_BUILD_DOCS=ON
-cmake --build --preset host_debug --target docs
+cmake --workflow --preset docs
 ```
 
-Output HTML is written to `build/<OS>/host_debug/docs/html/index.html`.
+Output HTML is written to `build/<OS>/docs/docs/html/index.html`.
 
 ## Development Environment
 

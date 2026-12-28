@@ -38,17 +38,14 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Configure CMake
-        run: cmake --preset default -DELIB_BUILD_DOCS=ON -DBUILD_TESTING=OFF
-
       - name: Build Documentation
-        run: cmake --build build/default --target docs
+        run: cmake --workflow --preset docs
 
       - name: Upload Pages Artifact
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         uses: actions/upload-pages-artifact@v5
         with:
-          path: build/default/docs/html
+          path: build/Linux/docs/docs/html
 
   deploy:
     name: Deploy to GitHub Pages

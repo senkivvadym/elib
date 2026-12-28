@@ -67,6 +67,16 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
       }
+    },
+    {
+      "name": "docs",
+      "displayName": "Doxygen API Documentation",
+      "inherits": "host",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "BUILD_TESTING": "OFF",
+        "ELIB_BUILD_DOCS": "ON"
+      }
     }
   ],
   "buildPresets": [
@@ -95,6 +105,13 @@
     {
       "name": "host_release",
       "configurePreset": "host_release"
+    },
+    {
+      "name": "docs",
+      "configurePreset": "docs",
+      "targets": [
+        "docs"
+      ]
     }
   ],
   "packagePresets": [
@@ -154,6 +171,14 @@
       "steps": [
         { "type": "configure", "name": "arm_gcc_debug" },
         { "type": "build", "name": "arm_gcc_debug" }
+      ]
+    },
+    {
+      "name": "docs",
+      "displayName": "Docs: Config & Build Doxygen",
+      "steps": [
+        { "type": "configure", "name": "docs" },
+        { "type": "build", "name": "docs" }
       ]
     }
   ]
