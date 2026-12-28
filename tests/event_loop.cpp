@@ -8,7 +8,6 @@
 #include <vector>
 #include <elib/event_loop.h>
 #include <elib/config.h>
-#include "mock/assert.h"
 
 // specific event type for testing
 struct test_event
@@ -26,11 +25,11 @@ TEST_CASE("elib::event_loop basic functionality", "[event_loop]")
   int received_val = 0;
   int call_count   = 0;
 
-  loop.set_handler([&](const test_event& e) {
+  auto handler = [&](const test_event& e) {
     received_id  = e.id;
     received_val = e.value;
     call_count++;
-  });
+  };
 
   SECTION("Pushing and processing a single event")
   {
@@ -41,7 +40,7 @@ TEST_CASE("elib::event_loop basic functionality", "[event_loop]")
     REQUIRE(call_count == 0);
 
     // Process
-    elib::kernel::process_tasks();
+    REQUIRE(loop.dispatch(handler) == 1);
 
     // After processing
     REQUIRE(call_count == 1);
@@ -49,14 +48,42 @@ TEST_CASE("elib::event_loop basic functionality", "[event_loop]")
     REQUIRE(received_val == 100);
   }
 
+  SECTION("Emplacing and processing a single event")
+  {
+    struct constructed_event
+    {
+      int id;
+      int value;
+
+      constructed_event(int i, int v)
+        : id(i)
+        , value(v)
+      {
+      }
+    };
+
+    elib::event_loop<constructed_event, 8> constructed_loop;
+    REQUIRE(constructed_loop.emplace(2, 200));
+
+    int emplace_calls = 0;
+    REQUIRE(constructed_loop.dispatch([&](const constructed_event& e) {
+      received_id  = e.id;
+      received_val = e.value;
+      ++emplace_calls;
+    }) == 1);
+    REQUIRE(emplace_calls == 1);
+    REQUIRE(received_id == 2);
+    REQUIRE(received_val == 200);
+  }
+
   SECTION("Buffer clears after processing")
   {
     REQUIRE(loop.push({1, 100}));
-    elib::kernel::process_tasks();
+    REQUIRE(loop.dispatch(handler) == 1);
     REQUIRE(call_count == 1);
 
     // Call again - buffer should be empty, handler should not run
-    elib::kernel::process_tasks();
+    REQUIRE(loop.dispatch(handler) == 0);
     REQUIRE(call_count == 1);
   }
 }
@@ -66,11 +93,26 @@ TEST_CASE("elib::event_loop max events per call", "[event_loop]")
   elib::event_loop<int, 32> loop;
   int process_count = 0;
 
-  loop.set_handler([&](const int&) {
+  auto handler = [&](const int&) {
     process_count++;
-  });
+  };
 
-  SECTION("default: 1 event per call")
+  SECTION("default: up to max_event_per_call_num events per call")
+  {
+    const std::size_t count = elib::event::config::max_event_per_call_num + 1;
+    for (std::size_t i = 0; i < count; ++i)
+      REQUIRE(loop.push(static_cast<int>(i)));
+
+    // First pass: processes up to max_event_per_call_num
+    REQUIRE(loop.dispatch(handler) == elib::event::config::max_event_per_call_num);
+    REQUIRE(process_count == elib::event::config::max_event_per_call_num);
+
+    // Second pass: processes remaining event
+    REQUIRE(loop.dispatch(handler) == 1);
+    REQUIRE(process_count == count);
+  }
+
+  SECTION("custom: 1 event per call")
   {
     // Push 3 events
     REQUIRE(loop.push(1));
@@ -78,138 +120,54 @@ TEST_CASE("elib::event_loop max events per call", "[event_loop]")
     REQUIRE(loop.push(3));
 
     // First pass: Should process only 1
-    loop.run();
+    REQUIRE(loop.dispatch(handler, 1) == 1);
     REQUIRE(process_count == 1);
 
     // Second pass: Should process 2nd
-    loop.run();
+    REQUIRE(loop.dispatch(handler, 1) == 1);
     REQUIRE(process_count == 2);
 
     // Third pass: Should process 3rd
-    loop.run();
+    REQUIRE(loop.dispatch(handler, 1) == 1);
     REQUIRE(process_count == 3);
   }
 
   SECTION("custom: valid")
   {
     const std::size_t count = elib::event::config::max_event_per_call_num / 2;
-    loop.set_max_events_per_call(count);
-
     for (std::size_t i = 0; i < count; ++i)
       REQUIRE(loop.push(static_cast<int>(i)));
 
     // One pass should clear them all
-    loop.run();
+    REQUIRE(loop.dispatch(handler, count) == count);
     REQUIRE(process_count == count);
   }
 
-  SECTION("custom: invalid - under minimum")
+  SECTION("custom: zero limit processes no events")
   {
-    loop.set_max_events_per_call(0); // invalid, should return to default: 1
     REQUIRE(loop.push(1));
-    loop.run();
+    REQUIRE(loop.dispatch(handler, 0) == 0);
 
-    // pushed event must be processed
+    REQUIRE(process_count == 0);
+    REQUIRE(loop.size() == 1);
+
+    REQUIRE(loop.dispatch(handler) == 1);
     REQUIRE(process_count == 1);
   }
 
-  SECTION("custom: invalid - over limit")
+  SECTION("custom: over max_event_per_call_num processes up to limit")
   {
     const std::size_t count = elib::event::config::max_event_per_call_num + 1;
-    loop.set_max_events_per_call(count);
-
-    for (size_t i = 0; i < count; ++i)
+    for (std::size_t i = 0; i < count; ++i)
     {
       REQUIRE(loop.push(static_cast<int>(i)));
     }
 
-    // Process
-    loop.run();
+    // dispatch does not clamp limit to max_event_per_call_num
+    REQUIRE(loop.dispatch(handler, count) == count);
 
-    // not more than limit is processed
-    REQUIRE(process_count == elib::event::config::max_event_per_call_num);
-
-    // Next call cleans up the rest
-    loop.run();
     REQUIRE(process_count == count);
-  }
-}
-
-TEST_CASE("elib::event_loop multiple loops interaction", "[event_loop]")
-{
-  elib::event_loop<int, 4> loop1;
-  elib::event_loop<int, 4> loop2;
-
-  int val1 = 0;
-  int val2 = 0;
-
-  loop1.set_handler([&](const int& v) { val1 = v; });
-  loop2.set_handler([&](const int& v) { val2 = v; });
-
-  REQUIRE(loop1.push(10));
-  REQUIRE(loop2.push(20));
-
-  SECTION("Round robin fairness")
-  {
-    // Your implementation processes ONE loop per call to processEventLoops()
-    // We don't know which one comes first (depends on registry slots),
-    // but we know calling it twice should handle both.
-
-    elib::kernel::process_tasks();
-
-    // One should be done, one should be pending
-    bool caseA = (val1 == 10 && val2 == 0);
-    bool caseB = (val1 == 0 && val2 == 20);
-    REQUIRE((caseA || caseB));
-
-    elib::kernel::process_tasks();
-
-    // Now both should be done
-    REQUIRE(val1 == 10);
-    REQUIRE(val2 == 20);
-  }
-}
-
-TEST_CASE("elib::event_loop capacity limits", "[event_loop]")
-{
-  using namespace trompeloeil;
-
-  SECTION("Buffer overflow behavior")
-  {
-    elib::event_loop<int, 2> tinyLoop;
-
-    REQUIRE(tinyLoop.push(1) == true);
-    REQUIRE(tinyLoop.push(2) == true);
-    REQUIRE(tinyLoop.push(3) == false); // Should fail
-  }
-
-  SECTION("Registry overflow behavior")
-  {
-    // 1. Fill the registry
-    std::vector<std::unique_ptr<elib::event_loop<int, 1>>> spam;
-
-    for (size_t i = 0; i < elib::kernel::task_max_num(); ++i)
-    {
-      spam.push_back(std::make_unique<elib::event_loop<int, 1>>());
-    }
-
-    // 2. Set Expectation
-    // The constructor will trigger the assert. We expect it, match the message,
-    // and allow it to return void (suppressing the crash).
-    REQUIRE_CALL(mock::assert_mock::instance(), onError(_, _, _));
-
-    // 3. Trigger
-    // This creates the extra loop. The assert fires, caught by mock, returns.
-    elib::event_loop<int, 1> extraLoop;
-
-    // 4. Verify Local Behavior (Zombie Object)
-    // It works locally...
-    bool pushed = extraLoop.push(1);
-    REQUIRE(pushed == true);
-
-    // 5. Verify System Safety
-    // ...but is not in the global loop, so processing is safe.
-    elib::kernel::process_tasks();
+    REQUIRE(loop.empty());
   }
 }
 
@@ -227,7 +185,7 @@ TEST_CASE("elib::event_loop: observers and clear", "[event_loop]")
 {
   elib::event_loop<int, 4> loop;
   int call_count = 0;
-  loop.set_handler([&](const int&) { ++call_count; });
+  auto handler   = [&](const int&) { ++call_count; };
 
   STATIC_REQUIRE(decltype(loop)::capacity() == 4);
   REQUIRE(loop.capacity() == 4);
@@ -252,7 +210,7 @@ TEST_CASE("elib::event_loop: observers and clear", "[event_loop]")
   REQUIRE_FALSE(loop.full());
   REQUIRE(loop.size() == 0);
 
-  loop.run();
+  REQUIRE(loop.dispatch(handler) == 0);
   REQUIRE(call_count == 0);
 }
 
@@ -277,15 +235,14 @@ TEST_CASE("elib::event_loop: event type support and per-iteration lifetime", "[e
 
     elib::event_loop<move_only_event, 4> loop;
     std::vector<int> received;
-    loop.set_max_events_per_call(4);
-    loop.set_handler([&](const move_only_event& e) {
+    auto handler = [&](const move_only_event& e) {
       REQUIRE(e.value != nullptr);
       received.push_back(*e.value);
-    });
+    };
 
     REQUIRE(loop.push(move_only_event{10}));
-    REQUIRE(loop.push(move_only_event{20}));
-    loop.run();
+    REQUIRE(loop.emplace(20));
+    REQUIRE(loop.dispatch(handler, 4) == 2);
 
     REQUIRE(received.size() == 2);
     REQUIRE(received[0] == 10);
@@ -311,16 +268,15 @@ TEST_CASE("elib::event_loop: event type support and per-iteration lifetime", "[e
 
     elib::event_loop<copy_only_event, 4> loop;
     std::vector<int> received;
-    loop.set_max_events_per_call(4);
-    loop.set_handler([&](const copy_only_event& e) {
+    auto handler = [&](const copy_only_event& e) {
       received.push_back(e.value);
-    });
+    };
 
     const copy_only_event e1{7};
     const copy_only_event e2{9};
     REQUIRE(loop.push(e1));
     REQUIRE(loop.push(e2));
-    loop.run();
+    loop.dispatch(handler, 4);
 
     REQUIRE(received.size() == 2);
     REQUIRE(received[0] == 7);
@@ -365,16 +321,15 @@ TEST_CASE("elib::event_loop: event type support and per-iteration lifetime", "[e
 
     elib::event_loop<lifetime_event, 4> loop;
     std::vector<int> alive_during_handler;
-    loop.set_max_events_per_call(4);
-    loop.set_handler([&](const lifetime_event&) {
+    auto handler = [&](const lifetime_event&) {
       alive_during_handler.push_back(alive_count);
-    });
+    };
 
     REQUIRE(loop.push(lifetime_event{1}));
     REQUIRE(loop.push(lifetime_event{2}));
     REQUIRE(alive_count == 2);
 
-    loop.run();
+    loop.dispatch(handler, 4);
 
     // First handler: local pending (1) + queued event 2 (1) = 2 alive.
     // Second handler: event 1 was already destroyed, only local pending (1) is alive.
@@ -398,13 +353,12 @@ TEST_CASE("elib::event_loop: concurrent single-producer single-consumer", "[even
   std::atomic<bool> stop{false};
 
   elib::event_loop<payload_event, 16> loop;
-  loop.set_max_events_per_call(4);
 
   std::uint32_t expected_seq = 0;
   std::uint32_t consumed     = 0;
   bool test_ok               = true;
 
-  loop.set_handler([&](const payload_event& e) {
+  auto handler = [&](const payload_event& e) {
     if (e.seq != expected_seq)
     {
       test_ok = false;
@@ -424,7 +378,7 @@ TEST_CASE("elib::event_loop: concurrent single-producer single-consumer", "[even
 
     ++expected_seq;
     ++consumed;
-  });
+  };
 
   std::uint32_t produced = 0;
   std::thread producer{[&]() {
@@ -447,10 +401,11 @@ TEST_CASE("elib::event_loop: concurrent single-producer single-consumer", "[even
     }
   }};
 
+  std::size_t dispatched_total = 0;
   start.store(true, std::memory_order_release);
   while (consumed < iterations && !stop.load(std::memory_order_acquire))
   {
-    loop.run();
+    dispatched_total += loop.dispatch(handler, 4);
   }
   stop.store(true, std::memory_order_release);
   producer.join();
@@ -458,6 +413,7 @@ TEST_CASE("elib::event_loop: concurrent single-producer single-consumer", "[even
   REQUIRE(test_ok);
   REQUIRE(produced == iterations);
   REQUIRE(consumed == iterations);
+  REQUIRE(dispatched_total == iterations);
   REQUIRE(loop.empty());
   REQUIRE(loop.size() == 0);
 }
