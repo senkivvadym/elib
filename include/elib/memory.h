@@ -32,10 +32,10 @@ namespace elib::memory
     //! Constructs uninitialized storage (no `T` object constructed).
     aligned_storage() = default;
 
-    aligned_storage(const aligned_storage&) = delete;
+    aligned_storage(const aligned_storage&)            = delete;
     aligned_storage& operator=(const aligned_storage&) = delete;
 
-    aligned_storage(aligned_storage&&) = delete;
+    aligned_storage(aligned_storage&&)            = delete;
     aligned_storage& operator=(aligned_storage&&) = delete;
 
     //! Destroys the contained object if `is_constructed()` is `true`.
@@ -52,11 +52,11 @@ namespace elib::memory
     template<typename... Args>
     T& construct(Args&&... args)
     {
-      if (constructed)
+      if (constructed_)
         destroy();
 
-      constructed = true;
-      new (&storage) T{std::forward<Args>(args)...};
+      constructed_ = true;
+      new (&storage_) T{std::forward<Args>(args)...};
 
       return get();
     }
@@ -64,9 +64,9 @@ namespace elib::memory
     //! Destroys the contained object if constructed; otherwise a no-op.
     void destroy()
     {
-      if (constructed)
+      if (constructed_)
       {
-        constructed = false;
+        constructed_ = false;
         get().~T();
       }
     }
@@ -74,7 +74,7 @@ namespace elib::memory
     //! Returns `true` if a `T` object is currently alive in this storage.
     bool is_constructed() const noexcept
     {
-      return constructed;
+      return constructed_;
     }
 
     /*!
@@ -84,17 +84,17 @@ namespace elib::memory
     */
     T& get() noexcept
     {
-      return *std::launder(reinterpret_cast<T*>(&storage));
+      return *std::launder(reinterpret_cast<T*>(&storage_));
     }
 
     //! \overload
     const T& get() const noexcept
     {
-      return *std::launder(reinterpret_cast<const T*>(&storage));
+      return *std::launder(reinterpret_cast<const T*>(&storage_));
     }
 
   private:
-    bool constructed{false};
-    alignas(T) std::byte storage[sizeof(T)]{};
+    bool constructed_{false};
+    alignas(T) std::byte storage_[sizeof(T)]{};
   };
 }

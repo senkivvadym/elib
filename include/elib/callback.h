@@ -64,7 +64,7 @@ namespace elib
     }
 
   private:
-    struct ErasedCallback
+    struct erased_callback
     {
       using Func = void (*)(void*);
 
@@ -72,6 +72,6 @@ namespace elib
       Func func{nullptr};
     };
 
-    ErasedCallback callback_{};
+    erased_callback callback_{};
   };
 }

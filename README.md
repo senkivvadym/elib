@@ -7,7 +7,7 @@
 
 ## Modules & Features
 
-- **Fixed-memory containers**: `elib::array`, `elib::circular_buffer`, `elib::list`, `elib::spsc_queue` (lock-free ISR/thread-safe SPSC queue)
+- **Fixed-memory containers**: `elib::array`, `elib::circular_buffer`, `elib::inplace_vector`, `elib::list`, `elib::spsc_queue` (lock-free ISR/thread-safe SPSC queue)
 - **Cooperative scheduler & events**: `elib::kernel`, `elib::task`, `elib::generic_task`, `elib::event_loop`
 - **Time management (`elib::time`)**: `core_clock`, `system_clock`, `timer`, `elapsed_timer`, `deadline_timer`
 - **Binary serialization (`elib::data`)**: `output_stream`, `input_stream`, `stream_ext`
@@ -184,5 +184,5 @@ Vendored header-only dependencies under `include/elib/external/` (see also [DEPE
 - **expected-lite** — Martin Moene (Boost Software License 1.0)
 - **optional-lite** — Martin Moene (Boost Software License 1.0)
 - **span-lite** — Martin Moene (Boost Software License 1.0 / MIT)
-- **SG14 (`inplace_function`, `algorithm_ext`)** — ISO C++ SG14 (Boost Software License 1.0)
+- **SG14 (`inplace_function`, `inplace_vector`, `algorithm_ext`)** — ISO C++ SG14 (Boost Software License 1.0)
 - **tl::function_ref** — Sy Brand (CC0 1.0 Universal)

@@ -62,7 +62,7 @@ All public headers belong to one of six Doxygen groups defined in [docs/modules.
 
 | Group | Title | Headers |
 | :--- | :--- | :--- |
-| `elib_containers` | Fixed-Memory Containers | `array.h`, `circular_buffer.h`, `list.h`, `spsc_queue.h` |
+| `elib_containers` | Fixed-Memory Containers | `array.h`, `circular_buffer.h`, `inplace_vector.h`, `list.h`, `spsc_queue.h` |
 | `elib_scheduler` | Cooperative Scheduler & Events | `kernel.h`, `task.h`, `event_loop.h` |
 | `elib_time` | Time Management | `time/core_clock.h`, `time/system_clock.h`, `time/timer.h`, `time/elapsed_timer.h`, `time/deadline_timer.h` |
 | `elib_data` | Binary Serialization | `stream.h`, `data/stream_ext.h` |

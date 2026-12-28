@@ -10,9 +10,23 @@
 #pragma once
 
 #include <utility>
+#include <elib/external/SG14/algorithm_ext.h>
 
 namespace elib
 {
+  /*!
+    \name SG14 Algorithm Extensions
+    Re-exported exception-free algorithms from `sg14` (`elib/external/SG14/algorithm_ext.h`).
+    @{
+  */
+  //! Destroys objects in `[begin, end)` in-place (`sg14::destroy`).
+  using sg14::destroy;
+  //! Removes elements matching a predicate without preserving relative order (`sg14::unstable_remove_if`).
+  using sg14::unstable_remove_if;
+  //! Removes elements equal to a value without preserving relative order (`sg14::unstable_remove`).
+  using sg14::unstable_remove;
+  //! @}
+
   /*!
     Iterates \p range, invokes \p action on the first element matching \p pred, and stops.
 

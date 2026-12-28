@@ -21,6 +21,7 @@ target_sources(
             ${ELIB_IMPL_INCLUDE_DIR}/expected.h
             ${ELIB_IMPL_INCLUDE_DIR}/function_ref.h
             ${ELIB_IMPL_INCLUDE_DIR}/inplace_function.h
+            ${ELIB_IMPL_INCLUDE_DIR}/inplace_vector.h
             ${ELIB_IMPL_INCLUDE_DIR}/optional.h
             ${ELIB_IMPL_INCLUDE_DIR}/span.h
             ${ELIB_IMPL_INCLUDE_DIR}/memory.h
