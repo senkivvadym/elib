@@ -40,12 +40,6 @@ namespace elib
     //! Default maximum number of events processed per `event_loop::dispatch()` call.
     inline constexpr std::size_t max_event_per_call_num = 25;
   }
-
-  namespace kernel::config
-  {
-    //! Maximum number of active registered tasks (excluding event loops).
-    inline constexpr std::size_t max_task_num = 10;
-  }
 }
 
 // Users can override Embedded Library configuration values

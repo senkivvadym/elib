@@ -20,7 +20,7 @@ namespace elib::time
     Move-only RAII handle for a cooperative software timer.
 
     Backed by a static registry of `elib::time::config::max_timer_num` slots
-    driven by `system_clock` and `process_timers()` (called by `elib::kernel::process_all()`).
+    driven by `system_clock` and `process_timers()`.
     Destroying a handle automatically unregisters its timer slot.
 
     \note `on_timeout` is `std::function`, which may allocate if a callable exceeds SBO.
@@ -58,7 +58,7 @@ namespace elib::time
     /*!
       Fires at most one expired active timer per call in round-robin order.
 
-      \note Typically called by `elib::kernel::process_all()`.
+      \note Call periodically from your main loop or scheduler task.
     */
     static void process_timers();
 

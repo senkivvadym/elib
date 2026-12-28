@@ -1,5 +1,6 @@
 #include <elib/circular_buffer.h>
-#include <elib/kernel.h>
+#include <elib/task.h>
+#include <elib/time/timer.h>
 
 namespace elib
 {
@@ -10,6 +11,7 @@ int main()
 {
   elib::circular_buffer<int, 4> buf;
   buf.push_back(42);
-  elib::kernel::process_all();
+  elib::static_task_pool pool{[]() { elib::time::timer::process_timers(); }};
+  pool.process_next();
   return (buf.size() == 1 && buf.front() == 42) ? 0 : 1;
 }

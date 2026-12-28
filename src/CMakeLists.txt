@@ -6,8 +6,6 @@ target_sources(
     PRIVATE
         time/system_clock.cpp
         time/timer.cpp
-        kernel.cpp
-        task.cpp
 
     PUBLIC
         FILE_SET HEADERS
@@ -37,7 +35,6 @@ target_sources(
             ${ELIB_IMPL_INCLUDE_DIR}/scope.h
             ${ELIB_IMPL_INCLUDE_DIR}/event_loop.h
             ${ELIB_IMPL_INCLUDE_DIR}/assert.h
-            ${ELIB_IMPL_INCLUDE_DIR}/kernel.h
             ${ELIB_IMPL_INCLUDE_DIR}/task.h
             ${ELIB_IMPL_INCLUDE_DIR}/list.h
             ${ELIB_IMPL_INCLUDE_DIR}/spsc_queue.h

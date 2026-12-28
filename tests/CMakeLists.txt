@@ -32,7 +32,7 @@ add_executable(elib.test.unit
   external.cpp
   scope.cpp
   event_loop.cpp
-  kernel.cpp
+  task.cpp
   list.cpp
   spsc_queue.cpp
   error.cpp
