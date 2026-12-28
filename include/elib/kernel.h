@@ -9,7 +9,6 @@
   Maintains a fixed-size registry of active tasks and distributes CPU slices fairly:
   - `elib::kernel::task_base`: Raw interface for executable units.
   - `elib::task`: RAII base class that registers on construction and unregisters on destruction.
-  - `elib::event_loop`: Specialized task that processes queued events.
 
   Each `process_all()` call runs at most one expired software timer first, then executes
   the next registered task in round-robin order.
@@ -26,7 +25,6 @@
   };
 
   led_blinker blinker;
-  elib::event_loop<int, 4> loop;
 
   int main()
   {
@@ -83,7 +81,7 @@ namespace elib::kernel
   /*!
     Returns the maximum number of concurrently registered tasks.
 
-    Equal to `elib::kernel::config::max_task_num + elib::event::config::max_event_loop_num`.
+    Equal to `elib::kernel::config::max_task_num`.
   */
   std::size_t task_max_num();
 

@@ -85,7 +85,6 @@ namespace elib
 
   namespace event::config
   {
-    inline constexpr std::size_t max_event_loop_num     = 10;
     inline constexpr std::size_t max_event_per_call_num = 25;
   }
 

@@ -2,7 +2,6 @@
 #include <catch2/trompeloeil.hpp>
 #include <elib/kernel.h>
 #include <elib/task.h>
-#include <elib/event_loop.h>
 #include <elib/config.h>
 #include <vector>
 #include <memory>
@@ -48,30 +47,6 @@ TEST_CASE("elib::kernel: Task Scheduling & Fairness", "[kernel]")
     REQUIRE(task1.run_count >= 1);
     REQUIRE(task2.run_count >= 1);
   }
-}
-
-TEST_CASE("elib::kernel: Unified Architecture (EventLoop IS-A Task)", "[kernel][event_loop]")
-{
-  // 1. Create a Generic Task
-  test_task simple_task;
-
-  // 2. Create an EventLoop (Now inherits from Task)
-  elib::event_loop<int, 4> loop;
-  int loop_processed = 0;
-
-  loop.set_handler([&](int) { loop_processed++; });
-  REQUIRE(loop.push(42));
-
-  // 3. Run Scheduler (processAll drives EVERYTHING)
-  // We run enough iterations to guarantee both slots are visited.
-  for (int i = 0; i < 5; ++i)
-  {
-    elib::kernel::process_all();
-  }
-
-  // 4. Verify both types of objects were scheduled
-  REQUIRE(simple_task.run_count > 0); // Task::run() was called
-  REQUIRE(loop_processed == 1);       // EventLoop::run() -> process() was called
 }
 
 TEST_CASE("elib::kernel: Move Semantics & Registry Patching", "[kernel]")

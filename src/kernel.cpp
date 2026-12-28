@@ -9,7 +9,7 @@
 
 namespace elib::kernel
 {
-  std::array<task_base*, kernel::config::max_task_num + event::config::max_event_loop_num> tasks{};
+  std::array<task_base*, kernel::config::max_task_num> tasks{};
 
   bool register_task(task_base& task)
   {
@@ -46,7 +46,7 @@ namespace elib::kernel
   {
     return tasks.max_size();
   }
-  
+
   void impl::move_task(task_base& from, task_base& to)
   {
     for (auto& slot : tasks)
@@ -62,7 +62,7 @@ namespace elib::kernel
   void process_tasks()
   {
     static std::size_t current_index = 0;
-    const std::size_t initial_index = current_index;
+    const std::size_t initial_index  = current_index;
 
     do
     {

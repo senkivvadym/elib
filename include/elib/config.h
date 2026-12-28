@@ -15,7 +15,7 @@
 
 #include <cstdlib>
 #include <cstdint>
-#include <chrono>
+#include <ratio>
 
 namespace elib
 {
@@ -24,7 +24,7 @@ namespace elib
     namespace defaults
     {
       //! Default tick counter representation type for `system_clock`.
-      using system_clock_rep    = std::uint32_t;
+      using system_clock_rep = std::uint32_t;
       //! Default tick period for `system_clock` (1 ms).
       using system_clock_period = std::milli;
 
@@ -37,9 +37,7 @@ namespace elib
 
   namespace event::config
   {
-    //! Maximum number of active registered event loops.
-    inline constexpr std::size_t max_event_loop_num     = 10;
-    //! Upper bound on events processed per `event_loop::run()` slice.
+    //! Default maximum number of events processed per `event_loop::dispatch()` call.
     inline constexpr std::size_t max_event_per_call_num = 25;
   }
 
