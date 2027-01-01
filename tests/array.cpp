@@ -1,5 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
-#include <elib/array.h>
+#include <elib/array.hpp>
 
 TEST_CASE("elib::array default construction", "[array]") {
     elib::array<int, 5> arr;

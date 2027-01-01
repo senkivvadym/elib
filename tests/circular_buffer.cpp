@@ -1,5 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
-#include <elib/circular_buffer.h>
+#include <elib/circular_buffer.hpp>
 #include <algorithm>
 #include <iterator>
 #include <vector>

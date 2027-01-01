@@ -19,8 +19,8 @@ Checks: >
   readability-identifier-naming,
   cert-err58-cpp
 
-HeaderFilterRegex: '[/\\](include|src|tests)[/\\].*'
-ExcludeHeaderFilterRegex: '[/\\](include[/\\]elib[/\\]external|build|_deps)[/\\].*'
+HeaderFilterRegex: '[/\\](src|tests)[/\\].*'
+ExcludeHeaderFilterRegex: '[/\\](src[/\\]elib[/\\]external|build|_deps)[/\\].*'
 FormatStyle: file
 
 CheckOptions:

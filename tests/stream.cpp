@@ -1,5 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
-#include <elib/stream.h>
+#include <elib/stream.hpp>
 
 TEST_CASE("elib::data: constructors", "[data][stream]") {
     { // OutputDataStream: std::array

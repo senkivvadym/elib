@@ -2,8 +2,8 @@
 #include <cstddef>
 #include <type_traits>
 #include <vector>
-#include <elib/event_loop.h>
-#include <elib/task.h>
+#include <elib/event_loop.hpp>
+#include <elib/task.hpp>
 
 namespace
 {

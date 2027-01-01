@@ -4,10 +4,10 @@
 #include <cstdint>
 #include <chrono>
 
-#include <elib/time/system_clock.h>
-#include <elib/time/timer.h>
+#include <elib/time/system_clock.hpp>
+#include <elib/time/timer.hpp>
 
-#include "mock/assert.h"
+#include "mock/assert.hpp"
 
 using namespace elib;
 using namespace std::chrono;

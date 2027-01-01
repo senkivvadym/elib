@@ -1,5 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
-#include <elib/algorithm.h>
+#include <elib/algorithm.hpp>
 
 
 TEST_CASE("find_if_and_do basic behavior", "[algorithm]") {

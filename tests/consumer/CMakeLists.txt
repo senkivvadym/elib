@@ -14,13 +14,13 @@ add_test(NAME consumer_smoke COMMAND consumer)
 # Dynamically discover all first-party public headers from the source tree
 # (excluding vendored headers) and verify each one is installed and self-contained
 # when resolved strictly through the installed elib::elib target.
-set(ELIB_PUBLIC_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../include"
+set(ELIB_PUBLIC_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../src"
     CACHE PATH "Path to elib's source include directory used to enumerate expected public headers")
 
 file(GLOB_RECURSE ELIB_PUBLIC_HEADERS
     CONFIGURE_DEPENDS
     RELATIVE "${ELIB_PUBLIC_INCLUDE_DIR}"
-    "${ELIB_PUBLIC_INCLUDE_DIR}/elib/*.h"
+    "${ELIB_PUBLIC_INCLUDE_DIR}/elib/*.hpp"
 )
 list(FILTER ELIB_PUBLIC_HEADERS EXCLUDE REGEX "^elib/external/")
 list(SORT ELIB_PUBLIC_HEADERS)

@@ -6,8 +6,8 @@
 #include <thread>
 #include <type_traits>
 #include <vector>
-#include <elib/event_loop.h>
-#include <elib/config.h>
+#include <elib/event_loop.hpp>
+#include <elib/config.hpp>
 
 // specific event type for testing
 struct test_event

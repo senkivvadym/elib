@@ -1,19 +1,19 @@
 # Documentation Conventions
 
-`elib` uses **Qt-style Doxygen** comments in public headers (`include/elib/`) as the single source of truth for both generated API documentation and `clangd` hover tooltips.
+`elib` uses **Qt-style Doxygen** comments in public headers (`src/elib/`) as the single source of truth for both generated API documentation and `clangd` hover tooltips.
 
-Implementation files (`src/*.cpp`) should not duplicate API Doxygen comments. Third-party headers under `include/elib/external/` are excluded from Doxygen.
+Implementation files (`src/elib/**/*.cpp`) should not duplicate API Doxygen comments. Third-party headers under `src/elib/external/` are excluded from Doxygen.
 
 ## File Header
 
-Every first-party header (`include/elib/`, excluding `external/`) and source file (`src/`) starts with a plain 2-line SPDX copyright notice (intentionally non-Doxygen so it does not repeat on every API page), followed by a blank line and the `\file` block in headers:
+Every first-party header (`src/elib/`, excluding `external/`) and source file (`src/elib/`) starts with a plain 2-line SPDX copyright notice (intentionally non-Doxygen so it does not repeat on every API page), followed by a blank line and the `\file` block in headers:
 
 ```cpp
 // Copyright (c) 2024-2026 Vadym Senkiv
 // SPDX-License-Identifier: BSL-1.0
 
 /*!
-  \file example.h
+  \file example.hpp
   \ingroup elib_core
   One-line summary of the header.
 */
@@ -62,12 +62,12 @@ All public headers belong to one of six Doxygen groups defined in [docs/modules.
 
 | Group | Title | Headers |
 | :--- | :--- | :--- |
-| `elib_containers` | Fixed-Memory Containers | `array.h`, `circular_buffer.h`, `inplace_vector.h`, `list.h`, `spsc_queue.h` |
-| `elib_scheduler` | Cooperative Tasks & Events | `task.h`, `event_loop.h` |
-| `elib_time` | Time Management | `time/core_clock.h`, `time/system_clock.h`, `time/timer.h`, `time/elapsed_timer.h`, `time/deadline_timer.h` |
-| `elib_data` | Binary Serialization | `stream.h`, `data/stream_ext.h` |
-| `elib_core` | Configuration, Assertions & Utilities | `config.h`, `assert.h`, `algorithm.h`, `callback.h`, `error.h`, `memory.h`, `scope.h`, `utility.h` |
-| `elib_vocabulary` | Vocabulary Type Aliases | `expected.h`, `optional.h`, `span.h`, `function_ref.h`, `inplace_function.h` |
+| `elib_containers` | Fixed-Memory Containers | `array.hpp`, `circular_buffer.hpp`, `inplace_vector.hpp`, `list.hpp`, `spsc_queue.hpp` |
+| `elib_scheduler` | Cooperative Tasks & Events | `task.hpp`, `event_loop.hpp` |
+| `elib_time` | Time Management | `time/core_clock.hpp`, `time/system_clock.hpp`, `time/timer.hpp`, `time/elapsed_timer.hpp`, `time/deadline_timer.hpp` |
+| `elib_data` | Binary Serialization | `stream.hpp`, `data/stream_ext.hpp` |
+| `elib_core` | Configuration, Assertions & Utilities | `config.hpp`, `assert.hpp`, `algorithm.hpp`, `callback.hpp`, `error.hpp`, `memory.hpp`, `scope.hpp`, `utility.hpp` |
+| `elib_vocabulary` | Vocabulary Type Aliases | `expected.hpp`, `optional.hpp`, `span.hpp`, `function_ref.hpp`, `inplace_function.hpp` |
 
 ## Building Documentation Locally
 

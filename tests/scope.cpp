@@ -1,5 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
-#include <elib/scope.h>
+#include <elib/scope.hpp>
 
 
 TEST_CASE("elib::scope_exit works correctly", "[scope]") {
