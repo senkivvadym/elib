@@ -11,7 +11,7 @@
 - **Cooperative tasks & events**: `elib::static_task_pool`, `elib::event_loop`
 - **Time management (`elib::time`)**: `core_clock`, `system_clock`, `timer`, `elapsed_timer`, `deadline_timer`
 - **Binary serialization (`elib::data`)**: `output_stream`, `input_stream`, `stream_ext`
-- **Utilities & vocabulary types**: `elib::aligned_storage`, `elib::scope_exit`, `elib::callback`, `elib::error`, `elib::error_code`, `elib::error_code_ext`, `elib::expected`, `elib::optional`, `elib::span`, `elib::function_ref`, `elib::inplace_function`, `ELIB_ASSERT` / `ELIB_PANIC`
+- **Utilities & vocabulary types**: `elib::aligned_storage`, `elib::scope_exit`, `elib::callback`, `elib::error`, `elib::basic_error_code` / `elib::error_code`, `elib::basic_error_code_ext` / `elib::error_code_ext` ([Error Handling Guide](docs/error_handling.md)), `elib::expected`, `elib::optional`, `elib::span`, `elib::function_ref`, `elib::inplace_function`, `ELIB_ASSERT` / `ELIB_PANIC`
 
 ## Repository Layout
 
