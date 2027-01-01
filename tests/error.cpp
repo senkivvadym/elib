@@ -52,6 +52,87 @@ namespace
     known   = 1,
     unknown = 2,
   };
+
+  enum class named_err : std::uint8_t
+  {
+    ok      = 0,
+    timeout = 1,
+    fault   = 2,
+  };
+
+  struct custom_domain
+  {
+    const char* name;
+    std::uint16_t id;
+  };
+
+  constexpr custom_domain k_spi_domain{"spi", 1};
+  constexpr custom_domain k_can_domain{"can", 2};
+
+  enum class ptr_ctx_err : std::uint8_t
+  {
+    ok   = 0,
+    fail = 1,
+  };
+
+  struct compact_config
+  {
+    using value_type   = std::int16_t;
+    using context_type = std::uint8_t;
+
+    static constexpr value_type ok_value          = 1;
+    static constexpr context_type default_context = 0xFFu;
+  };
+
+  struct posix_like_config
+  {
+    using value_type = std::int32_t;
+
+    [[nodiscard]] static constexpr bool is_ok(value_type value) noexcept { return value >= 0; }
+  };
+
+  struct enum_context_config
+  {
+    using value_type   = std::int16_t;
+    using context_type = subsystem;
+
+    static constexpr context_type default_context = subsystem::none;
+  };
+
+  struct sv_context_config
+  {
+    using value_type   = std::int32_t;
+    using context_type = std::string_view;
+
+    static constexpr context_type default_context = "unknown";
+  };
+
+  struct cstr_content_config
+  {
+    using value_type   = std::int32_t;
+    using context_type = const char*;
+
+    [[nodiscard]] static constexpr std::string_view to_sv(const char* ptr) noexcept
+    {
+      return ptr != nullptr ? std::string_view{ptr} : std::string_view{};
+    }
+
+    [[nodiscard]] static constexpr bool context_equal(const char* lhs, const char* rhs) noexcept
+    {
+      return to_sv(lhs) == to_sv(rhs);
+    }
+
+    [[nodiscard]] static constexpr bool context_less(const char* lhs, const char* rhs) noexcept
+    {
+      return to_sv(lhs) < to_sv(rhs);
+    }
+  };
+
+  struct domain_ptr_config
+  {
+    using value_type   = std::int16_t;
+    using context_type = const custom_domain*;
+  };
 }
 
 template<>
@@ -109,6 +190,55 @@ struct elib::error_traits<cstr_msg_err>
     }
   }
 };
+
+template<>
+struct elib::error_traits<named_err>
+{
+  static constexpr std::string_view context = "uart";
+
+  [[nodiscard]] static constexpr std::string_view message(named_err value) noexcept
+  {
+    switch (value)
+    {
+      case named_err::ok:
+        return "ok";
+      case named_err::timeout:
+        return "uart timeout";
+      case named_err::fault:
+        return "uart fault";
+    }
+    return {};
+  }
+};
+
+template<>
+struct elib::error_traits<ptr_ctx_err>
+{
+  static constexpr const custom_domain* context = &k_spi_domain;
+};
+
+// Config type validation checks
+static_assert(elib::detail::is_valid_value_type_v<std::int8_t>);
+static_assert(elib::detail::is_valid_value_type_v<std::uint32_t>);
+static_assert(!elib::detail::is_valid_value_type_v<bool>);
+static_assert(!elib::detail::is_valid_value_type_v<float>);
+static_assert(!elib::detail::is_valid_value_type_v<subsystem>);
+static_assert(!elib::detail::is_valid_value_type_v<const std::int32_t>);
+static_assert(!elib::detail::is_valid_value_type_v<std::int32_t&>);
+
+static_assert(elib::detail::is_valid_context_type_v<std::uint8_t>);
+static_assert(elib::detail::is_valid_context_type_v<std::int32_t>);
+static_assert(elib::detail::is_valid_context_type_v<subsystem>);
+static_assert(elib::detail::is_valid_context_type_v<std::string_view>);
+static_assert(elib::detail::is_valid_context_type_v<const char*>);
+static_assert(elib::detail::is_valid_context_type_v<const custom_domain*>);
+static_assert(elib::detail::is_valid_context_type_v<const void*>);
+static_assert(!elib::detail::is_valid_context_type_v<bool>);
+static_assert(!elib::detail::is_valid_context_type_v<double>);
+static_assert(!elib::detail::is_valid_context_type_v<custom_domain>);
+static_assert(!elib::detail::is_valid_context_type_v<const std::uint32_t>);
+static_assert(!elib::detail::is_valid_context_type_v<std::uint32_t&>);
+static_assert(!elib::detail::is_valid_context_type_v<void (*)()>);
 
 // Compile-time layout, triviality, and conversion checks
 static_assert(sizeof(elib::error<plain_err>) == sizeof(plain_err));
@@ -457,5 +587,158 @@ TEST_CASE("elib::error_code_ext: construction, conversion & comparisons", "[erro
     REQUIRE(error.value() == 0);
     REQUIRE(error.context() == 0);
     REQUIRE(error.description().empty());
+  }
+}
+
+TEST_CASE("elib::basic_error_code: custom configs", "[error]")
+{
+  SECTION("compact integral config with custom ok_value and default_context")
+  {
+    using compact_code = elib::basic_error_code<compact_config>;
+    static_assert(std::is_trivially_copyable_v<compact_code>);
+    static_assert(sizeof(compact_code) == 4);
+
+    constexpr compact_code def;
+    static_assert(def.value() == 1);
+    static_assert(def.context() == 0xFFu);
+    static_assert(def.success());
+    static_assert(!def.failure());
+
+    compact_code err{0};
+    REQUIRE(err.failure());
+    REQUIRE(err.value() == 0);
+    REQUIRE(err.context() == 0xFFu);
+
+    err.assign(-12, 7u);
+    REQUIRE(err.value() == -12);
+    REQUIRE(err.context() == 7u);
+    REQUIRE(err.failure());
+
+    err.clear();
+    REQUIRE(err.success());
+    REQUIRE(err.value() == 1);
+    REQUIRE(err.context() == 0xFFu);
+  }
+
+  SECTION("custom is_ok predicate (POSIX-like)")
+  {
+    using posix_code = elib::basic_error_code<posix_like_config>;
+    static_assert(posix_code{0}.success());
+    static_assert(posix_code{42}.success());
+    static_assert(posix_code{-1}.failure());
+
+    REQUIRE(posix_code{}.success());
+    REQUIRE(posix_code{16}.success());
+    REQUIRE(posix_code{-5}.failure());
+  }
+
+  SECTION("enum context_type")
+  {
+    using enum_ctx_code     = elib::basic_error_code<enum_context_config>;
+    using enum_ctx_code_ext = elib::basic_error_code_ext<enum_context_config>;
+    static_assert(std::is_trivially_copyable_v<enum_ctx_code>);
+    static_assert(std::is_trivially_copyable_v<enum_ctx_code_ext>);
+
+    constexpr enum_ctx_code def;
+    static_assert(def.context() == subsystem::none);
+    static_assert(def.success());
+
+    constexpr enum_ctx_code from_trait{i2c_err::nack};
+    static_assert(from_trait.value() == static_cast<std::int16_t>(i2c_err::nack));
+    static_assert(from_trait.context() == subsystem::i2c);
+
+    constexpr enum_ctx_code overridden{i2c_err::nack, subsystem::spi};
+    static_assert(overridden.context() == subsystem::spi);
+    static_assert(from_trait < overridden);
+
+    constexpr enum_ctx_code_ext ext{i2c_err::timeout, "custom"};
+    static_assert(ext.context() == subsystem::i2c);
+    static_assert(ext.description() == "custom");
+    REQUIRE(ext == enum_ctx_code{i2c_err::timeout});
+  }
+
+  SECTION("std::string_view context_type")
+  {
+    using sv_code     = elib::basic_error_code<sv_context_config>;
+    using sv_code_ext = elib::basic_error_code_ext<sv_context_config>;
+    static_assert(std::is_trivially_copyable_v<sv_code>);
+    static_assert(std::is_trivially_copyable_v<sv_code_ext>);
+
+    constexpr sv_code def;
+    static_assert(def.value() == 0);
+    static_assert(def.context() == "unknown");
+    static_assert(def.success());
+
+    constexpr sv_code from_trait{named_err::timeout};
+    static_assert(from_trait.value() == static_cast<std::int32_t>(named_err::timeout));
+    static_assert(from_trait.context() == "uart");
+
+    const sv_code a{1, "can"};
+    const sv_code b{1, "spi"};
+    REQUIRE(a < b);
+    REQUIRE(a != b);
+
+    // For string-like context_type, 2-arg form sets context; 3-arg sets context + description
+    const sv_code_ext ext_ctx{named_err::fault, "spi"};
+    REQUIRE(ext_ctx.context() == "spi");
+    REQUIRE(ext_ctx.description() == "uart fault");
+
+    const sv_code_ext ext_both{named_err::fault, "spi", "tx overrun"};
+    REQUIRE(ext_both.context() == "spi");
+    REQUIRE(ext_both.description() == "tx overrun");
+
+    const sv_code_ext ext_from_code{sv_code{named_err::fault}, "only desc"};
+    REQUIRE(ext_from_code.context() == "uart");
+    REQUIRE(ext_from_code.description() == "only desc");
+    REQUIRE(ext_from_code == sv_code{named_err::fault});
+  }
+
+  SECTION("const char* context_type with custom content comparison")
+  {
+    using cstr_code = elib::basic_error_code<cstr_content_config>;
+    static_assert(std::is_trivially_copyable_v<cstr_code>);
+
+    constexpr cstr_code def;
+    static_assert(def.context() == nullptr);
+    static_assert(def.success());
+
+    const char buf_a[] = "i2c";
+    const char buf_b[] = "i2c";
+    const char buf_c[] = "spi";
+
+    const cstr_code a{1, buf_a};
+    const cstr_code b{1, buf_b};
+    const cstr_code c{1, buf_c};
+
+    REQUIRE(a == b);
+    REQUIRE(a != c);
+    REQUIRE(a < c);
+    REQUIRE_FALSE(c < a);
+  }
+
+  SECTION("custom struct pointer context_type")
+  {
+    using ptr_code     = elib::basic_error_code<domain_ptr_config>;
+    using ptr_code_ext = elib::basic_error_code_ext<domain_ptr_config>;
+    static_assert(std::is_trivially_copyable_v<ptr_code>);
+    static_assert(std::is_trivially_copyable_v<ptr_code_ext>);
+
+    constexpr ptr_code def;
+    static_assert(def.context() == nullptr);
+    static_assert(def.success());
+
+    constexpr ptr_code from_trait{ptr_ctx_err::fail};
+    static_assert(from_trait.value() == static_cast<std::int16_t>(ptr_ctx_err::fail));
+    static_assert(from_trait.context() == &k_spi_domain);
+
+    const ptr_code can_err{1, &k_can_domain};
+    REQUIRE(can_err.context()->id == 2);
+    REQUIRE(can_err != from_trait);
+    REQUIRE((can_err < from_trait) != (from_trait < can_err));
+
+    const ptr_code_ext ext{ptr_ctx_err::fail, "spi cs fault"};
+    REQUIRE(ext.context() == &k_spi_domain);
+    REQUIRE(ext.description() == "spi cs fault");
+    REQUIRE(ext == from_trait);
   }
 }

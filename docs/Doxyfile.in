@@ -9,6 +9,7 @@ INPUT                  = @PROJECT_SOURCE_DIR@/README.md \
                          @PROJECT_SOURCE_DIR@/DOCUMENTATION.md \
                          @PROJECT_SOURCE_DIR@/NAMING.md \
                          @PROJECT_SOURCE_DIR@/DEPENDENCIES.md \
+                         @PROJECT_SOURCE_DIR@/docs/error_handling.md \
                          @PROJECT_SOURCE_DIR@/docs/modules.dox \
                          @PROJECT_SOURCE_DIR@/src/elib
 RECURSIVE              = YES
