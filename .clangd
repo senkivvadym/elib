@@ -12,9 +12,7 @@ CompileFlags:
 # hence the ../../../ prefix.
 If:
   PathMatch: '.*\.(h|hh|hpp|hxx)$'
-  PathExclude: '(include/elib/external|build)/.*'
+  PathExclude: '(src/elib/external|build)/.*'
 CompileFlags:
   Add:
-    - -x
-    - c++
-    - -I../../../include
+    - -I../../../src

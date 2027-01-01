@@ -10,10 +10,10 @@ INPUT                  = @PROJECT_SOURCE_DIR@/README.md \
                          @PROJECT_SOURCE_DIR@/NAMING.md \
                          @PROJECT_SOURCE_DIR@/DEPENDENCIES.md \
                          @PROJECT_SOURCE_DIR@/docs/modules.dox \
-                         @PROJECT_SOURCE_DIR@/include/elib
+                         @PROJECT_SOURCE_DIR@/src/elib
 RECURSIVE              = YES
 FILE_PATTERNS          = *.h *.hpp *.dox *.md
-EXCLUDE                = @PROJECT_SOURCE_DIR@/include/elib/external
+EXCLUDE                = @PROJECT_SOURCE_DIR@/src/elib/external
 EXCLUDE_SYMBOLS        = *::detail *::detail::* *::impl *::impl::* *::manual_storage*
 USE_MDFILE_AS_MAINPAGE = @PROJECT_SOURCE_DIR@/README.md
 
@@ -47,5 +47,5 @@ GENERATE_LATEX         = NO
 HAVE_DOT               = @ELIB_DOXYGEN_HAVE_DOT@
 
 FULL_PATH_NAMES        = YES
-STRIP_FROM_PATH        = @PROJECT_SOURCE_DIR@/include
-STRIP_FROM_INC_PATH    = @PROJECT_SOURCE_DIR@/include
+STRIP_FROM_PATH        = @PROJECT_SOURCE_DIR@/src
+STRIP_FROM_INC_PATH    = @PROJECT_SOURCE_DIR@/src

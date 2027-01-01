@@ -1,44 +1,42 @@
-set(ELIB_INCLUDE_DIR "${PROJECT_SOURCE_DIR}/include")
-set(ELIB_IMPL_INCLUDE_DIR "${PROJECT_SOURCE_DIR}/include/elib")
+set(ELIB_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
 
 target_sources(
     elib
     PRIVATE
-        time/system_clock.cpp
-        time/timer.cpp
+        elib/time/system_clock.cpp
+        elib/time/timer.cpp
 
     PUBLIC
         FILE_SET HEADERS
         BASE_DIRS ${ELIB_INCLUDE_DIR}
         FILES
-            ${ELIB_IMPL_INCLUDE_DIR}/algorithm.h
-            ${ELIB_IMPL_INCLUDE_DIR}/array.h
-            ${ELIB_IMPL_INCLUDE_DIR}/callback.h
-            ${ELIB_IMPL_INCLUDE_DIR}/circular_buffer.h
-            ${ELIB_IMPL_INCLUDE_DIR}/error.h
-            ${ELIB_IMPL_INCLUDE_DIR}/expected.h
-            ${ELIB_IMPL_INCLUDE_DIR}/function_ref.h
-            ${ELIB_IMPL_INCLUDE_DIR}/inplace_function.h
-            ${ELIB_IMPL_INCLUDE_DIR}/inplace_vector.h
-            ${ELIB_IMPL_INCLUDE_DIR}/optional.h
-            ${ELIB_IMPL_INCLUDE_DIR}/span.h
-            ${ELIB_IMPL_INCLUDE_DIR}/memory.h
-            ${ELIB_IMPL_INCLUDE_DIR}/config.h
-            ${ELIB_IMPL_INCLUDE_DIR}/stream.h
-            ${ELIB_IMPL_INCLUDE_DIR}/data/stream_ext.h
-            ${ELIB_IMPL_INCLUDE_DIR}/utility.h
-            ${ELIB_IMPL_INCLUDE_DIR}/time/core_clock.h
-            ${ELIB_IMPL_INCLUDE_DIR}/time/deadline_timer.h
-            ${ELIB_IMPL_INCLUDE_DIR}/time/elapsed_timer.h
-            ${ELIB_IMPL_INCLUDE_DIR}/time/system_clock.h
-            ${ELIB_IMPL_INCLUDE_DIR}/time/timer.h
-            ${ELIB_IMPL_INCLUDE_DIR}/scope.h
-            ${ELIB_IMPL_INCLUDE_DIR}/event_loop.h
-            ${ELIB_IMPL_INCLUDE_DIR}/assert.h
-            ${ELIB_IMPL_INCLUDE_DIR}/task.h
-            ${ELIB_IMPL_INCLUDE_DIR}/list.h
-            ${ELIB_IMPL_INCLUDE_DIR}/spsc_queue.h
-            ${ELIB_IMPL_INCLUDE_DIR}/error.h
+            elib/algorithm.hpp
+            elib/array.hpp
+            elib/callback.hpp
+            elib/circular_buffer.hpp
+            elib/error.hpp
+            elib/expected.hpp
+            elib/function_ref.hpp
+            elib/inplace_function.hpp
+            elib/inplace_vector.hpp
+            elib/optional.hpp
+            elib/span.hpp
+            elib/memory.hpp
+            elib/config.hpp
+            elib/stream.hpp
+            elib/data/stream_ext.hpp
+            elib/utility.hpp
+            elib/time/core_clock.hpp
+            elib/time/deadline_timer.hpp
+            elib/time/elapsed_timer.hpp
+            elib/time/system_clock.hpp
+            elib/time/timer.hpp
+            elib/scope.hpp
+            elib/event_loop.hpp
+            elib/assert.hpp
+            elib/task.hpp
+            elib/list.hpp
+            elib/spsc_queue.hpp
 )
 
 target_compile_features(elib PUBLIC cxx_std_17 c_std_17)
@@ -79,7 +77,7 @@ install(
 
 # Install vendored third-party headers (and bundled licenses) referenced by public wrapper headers
 install(
-    DIRECTORY ${ELIB_IMPL_INCLUDE_DIR}/external
+    DIRECTORY elib/external
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/elib
 )
 

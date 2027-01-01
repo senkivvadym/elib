@@ -15,8 +15,7 @@
 
 ## Repository Layout
 
-- `include/elib/` — public headers (plus vendored header-only dependencies in `include/elib/external/`)
-- `src/` — compiled core implementation (`time/system_clock`, `time/timer`)
+- `src/elib/` — public headers, compiled core implementation (`time/system_clock`, `time/timer`), and vendored header-only dependencies (`src/elib/external/`)
 - `tests/` — Catch2 + Trompeloeil host unit tests and mock configuration (`tests/host/`)
 - `cmake/` — ARM toolchain file (`gcc_arm_none_eabi.cmake`) and CMake package config template (`elibConfig.cmake.in`)
 - `.vscode/` — VS Code + `clangd` settings and recommended extensions
@@ -60,14 +59,14 @@ find_package(elib REQUIRED)
 target_link_libraries(your_target PRIVATE elib::elib)
 ```
 
-## Configuration (`elib.tweaks.h` & Assertions)
+## Configuration (`elib.tweaks.hpp` & Assertions)
 
-`elib` uses the `__has_include("elib.tweaks.h")` pattern in `include/elib/config.h` so applications can override compile-time limits and clock types without modifying the library.
+`elib` uses the `__has_include("elib.tweaks.hpp")` pattern in `src/elib/config.hpp` so applications can override compile-time limits and clock types without modifying the library.
 
-Place `elib.tweaks.h` in an include directory visible to your target:
+Place `elib.tweaks.hpp` in an include directory visible to your target:
 
 ```cpp
-// elib.tweaks.h
+// elib.tweaks.hpp
 #pragma once
 
 // Override assertion/error handler behavior (optional)
@@ -93,7 +92,7 @@ namespace elib
 Key integration hooks:
 
 - **System tick**: Call `elib::time::system_clock::increment()` (or `set()`) from your SysTick / hardware timer interrupt when using `elib::time::system_clock` or `elib::time::timer`.
-- **Error handling (`include/elib/assert.h`)**:
+- **Error handling (`src/elib/assert.hpp`)**:
   - By default, failed `ELIB_ASSERT` / `ELIB_PANIC` checks call `std::abort()`.
   - Define `ELIB_USER_ERROR_HANDLER` to supply your own `void elib::on_error(const char* file, int line, const char* message)` implementation.
   - Define `ELIB_CONFIG_NO_ASSERTS` to compile out assertions (`NDEBUG` disables `ELIB_ASSERT_DEBUG`).
@@ -155,8 +154,8 @@ Output HTML is written to `build/<OS>/docs/docs/html/index.html`.
 ## Development Environment
 
 - **VS Code + `clangd`**: `.vscode/settings.json` disables the Microsoft IntelliSense engine, exports `compile_commands.json` to `.build-meta/compile_commands.json`, enables format-on-save with `clangd`, and passes `--query-driver` for both Arm GNU (`arm-none-eabi-g*`) and host (`gcc*` / `g++*`) toolchains. `.vscode/extensions.json` lists the recommended extensions.
-- **Standalone header support**: `.clangd` strips GCC-only flags (`-fstack-usage`, `--specs=*`, `-Wduplicated-branches`, `-Wduplicated-cond`, `-Wlogical-op`) and adds `-x c++ -I../../../include` for first-party headers.
-- **Formatting & linting**: `.clang-format` and `.clang-tidy` enforce the project's formatting rules and STL-style naming conventions documented in [NAMING.md](NAMING.md), while excluding `include/elib/external/`, `build/`, and `_deps/`.
+- **Standalone header support**: `.clangd` strips GCC-only flags (`-fstack-usage`, `--specs=*`, `-Wduplicated-branches`, `-Wduplicated-cond`, `-Wlogical-op`) and adds `-I../../../src` for first-party headers.
+- **Formatting & linting**: `.clang-format` and `.clang-tidy` enforce the project's formatting rules and STL-style naming conventions documented in [NAMING.md](NAMING.md), while excluding `src/elib/external/`, `build/`, and `_deps/`.
 - **DevContainer**: `.devcontainer/devcontainer.json` uses `ghcr.io/senkivvadym/arm-embedded-devcontainer:v2.2` with persistent volumes for Linux build artifacts, `.build-meta`, `.cache`, `clangd` index, and `ccache` (default preset: `host_debug`).
 - **Local overrides**: Place machine-specific presets in `CMakeUserPresets.json` (already listed in `.gitignore`).
 
@@ -167,7 +166,7 @@ Output HTML is written to `build/<OS>/docs/docs/html/index.html`.
 - **Host matrix**: Ubuntu GCC Debug (with `BUILDSYS_SANITIZER=MaxSan`), Ubuntu GCC Release (also packages the source archive via CPack), Windows MSVC Debug, and Windows MSVC Release. Each leg builds, runs `all_verify_interface_header_sets`, and executes all Catch2 tests via `ctest`; non-sanitized legs also install the library and build/run a downstream `find_package(elib REQUIRED)` smoke test.
 - **ARM matrix**: Cross-compiles `arm_gcc_debug` and `arm_gcc_release` inside the ARM devcontainer image and runs `all_verify_interface_header_sets`.
 
-[`.github/workflows/docs.yml`](.github/workflows/docs.yml) runs separately on doc-relevant changes (`include/elib/**`, `docs/**`, `*.md`, `CMakeLists.txt`, `CMakePresets.json`) and manual `workflow_dispatch`, so documentation issues do not fail main CI:
+[`.github/workflows/docs.yml`](.github/workflows/docs.yml) runs separately on doc-relevant changes (`src/elib/**`, `docs/**`, `*.md`, `CMakeLists.txt`, `CMakePresets.json`) and manual `workflow_dispatch`, so documentation issues do not fail main CI:
 
 - **Build Doxygen Docs**: Generates HTML documentation inside the ARM devcontainer image with `WARN_AS_ERROR = YES`.
 - **Deploy to GitHub Pages**: Publishes the generated site to GitHub Pages on pushes (and manual runs) to `master`.
@@ -176,7 +175,7 @@ Output HTML is written to `build/<OS>/docs/docs/html/index.html`.
 
 `elib` is distributed under the Boost Software License 1.0 (see [LICENSE](LICENSE)).
 
-Vendored header-only dependencies under `include/elib/external/` (see also [DEPENDENCIES.md](DEPENDENCIES.md)):
+Vendored header-only dependencies under `src/elib/external/` (see also [DEPENDENCIES.md](DEPENDENCIES.md)):
 
 - **expected-lite** — Martin Moene (Boost Software License 1.0)
 - **optional-lite** — Martin Moene (Boost Software License 1.0)

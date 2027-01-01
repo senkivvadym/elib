@@ -1,5 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
-#include <elib/spsc_queue.h>
+#include <elib/spsc_queue.hpp>
 
 #include <array>
 #include <atomic>

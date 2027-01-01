@@ -1,7 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
-#include <elib/error.h>
-#include <elib/expected.h>
+#include <elib/error.hpp>
+#include <elib/expected.hpp>
 #include <limits>
 #include <string_view>
 #include <type_traits>

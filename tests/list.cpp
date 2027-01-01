@@ -1,5 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
-#include <elib/list.h>
+#include <elib/list.hpp>
 #include <vector>
 #include <numeric> // For std::iota
 

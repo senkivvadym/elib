@@ -1,6 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
-#include <elib/stream.h>
-#include <elib/data/stream_ext.h>
+#include <elib/stream.hpp>
+#include <elib/data/stream_ext.hpp>
 #include <string>
 
 TEST_CASE("elib::data: extension write operations", "[data][stream][extensions]") {

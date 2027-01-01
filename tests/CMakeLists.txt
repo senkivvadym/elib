@@ -19,8 +19,8 @@ FetchContent_MakeAvailable(trompeloeil)
 
 
 add_executable(elib.test.unit
-  host/elib.tweaks.h
-  mock/assert.h
+  host/elib.tweaks.hpp
+  mock/assert.hpp
   mock/assert.cpp
   algorithm.cpp
   array.cpp

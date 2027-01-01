@@ -1,6 +1,6 @@
-#include <elib/circular_buffer.h>
-#include <elib/task.h>
-#include <elib/time/timer.h>
+#include <elib/circular_buffer.hpp>
+#include <elib/task.hpp>
+#include <elib/time/timer.hpp>
 
 namespace elib
 {

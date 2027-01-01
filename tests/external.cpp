@@ -2,13 +2,13 @@
 
 #include <array>
 
-#include <elib/optional.h>
-#include <elib/expected.h>
-#include <elib/span.h>
-#include <elib/function_ref.h>
-#include <elib/inplace_function.h>
-#include <elib/inplace_vector.h>
-#include <elib/algorithm.h>
+#include <elib/optional.hpp>
+#include <elib/expected.hpp>
+#include <elib/span.hpp>
+#include <elib/function_ref.hpp>
+#include <elib/inplace_function.hpp>
+#include <elib/inplace_vector.hpp>
+#include <elib/algorithm.hpp>
 #include <algorithm>
 #include <type_traits>
 
